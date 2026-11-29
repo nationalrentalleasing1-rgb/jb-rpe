@@ -1,0 +1,13 @@
+{
+  "name": "jb-rpe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JB RPE defensive security monitoring service",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
