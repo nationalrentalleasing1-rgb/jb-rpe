@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>JB RPE · Security Operations</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364d;--muted:#9aabc1;--text:#eef4fb;--accent:#65d6b0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17283d,var(--bg) 58%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1050px;margin:auto;padding:28px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(26px,5vw,38px);margin:0;letter-spacing:-1px}.sub{color:var(--muted);margin:5px 0 0}
+.pill{border:1px solid #2e6b5d;color:var(--accent);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700;letter-spacing:.06em}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+.card,.panel{background:linear-gradient(145deg,#152338,#101a29);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 12px 35px #0002}
+.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.value{font-size:30px;font-weight:750;margin-top:7px}
+.panel h2{font-size:17px;margin:0 0 12px}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.note{color:var(--muted);font-size:13px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px}
+footer{margin-top:20px;color:var(--muted);font-size:12px}
+@media(max-width:680px){main{padding:22px 14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.value{font-size:25px}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>JB RPE</h1><p class="sub">Defensive security operations · live service status</p></div><span class="pill" id="state"><span class="dot"></span>CONNECTING</span></header>
+<section class="grid">
+<div class="card"><div class="label">Service</div><div class="value" id="service">—</div></div>
+<div class="card"><div class="label">Events received</div><div class="value" id="events">0</div></div>
+<div class="card"><div class="label">Uptime</div><div class="value" id="uptime">—</div></div>
+<div class="card"><div class="label">Critical alerts</div><div class="value" id="critical">0</div></div>
+</section>
+<section class="panel"><h2>Security event summary</h2><div id="counts"><div class="note">Loading service metrics…</div></div></section>
+<section class="panel" style="margin-top:14px"><h2>Service capabilities</h2>
+<div class="row"><span>Authenticated event ingestion</span><strong>Ready</strong></div>
+<div class="row"><span>Health endpoint</span><strong> /healthz</strong></div>
+<div class="row"><span>Monitoring API</span><strong> /api/status</strong></div>
+<div class="row"><span>Controlled test events</span><strong>Supported</strong></div>
+<p class="note">This first release is a monitoring foundation. It does not install agents, control devices, or connect to third-party chat platforms. Event data is held in memory and clears when the service restarts.</p></section>
+<footer>JB RPE · Authorized environments only · Refreshes every 15 seconds</footer>
+</main>
+<script>
+const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return h+'h '+m+'m '+sec+'s'};
+async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw Error('status');const d=await r.json();document.getElementById('state').innerHTML='<span class="dot"></span>OPERATIONAL';document.getElementById('service').textContent=d.status;document.getElementById('events').textContent=d.eventsStored;document.getElementById('uptime').textContent=fmt(d.uptimeSeconds);document.getElementById('critical').textContent=d.severityCounts.critical;document.getElementById('counts').innerHTML=Object.entries(d.severityCounts).map(([k,v])=>'<div class="row"><span>'+k.toUpperCase()+'</span><strong>'+v+'</strong></div>').join('')+'<p class="note">Last event: '+(d.latestEventAt?new Date(d.latestEventAt).toLocaleString():'none yet')+'</p>'}catch(e){document.getElementById('state').textContent='UNAVAILABLE'}}
+refresh();setInterval(refresh,15000);
+</script></body></html>
