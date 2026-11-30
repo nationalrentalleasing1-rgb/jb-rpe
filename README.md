@@ -1,34 +1,56 @@
-# JB RPE — Defensive Security Operations
+# JB RPE — Authorized Remote Administration & Security Operations
 
-A deployable defensive monitoring service for systems you own or are explicitly authorized to assess.
+Cross-platform defensive control-plane MVP for devices you own or are explicitly authorized to manage.
 
-## Included
-- Responsive operations dashboard
-- Health endpoint: `GET /healthz`
-- Aggregate status: `GET /api/status`
-- Authenticated event ingestion: `POST /api/events`
-- Authenticated event retrieval: `GET /api/events`
-- Bounded in-memory event buffer (500 events)
-- Severity and event-type validation
+## Included in this release
+- Responsive operations dashboard and public health/status endpoints.
+- Authenticated device enrollment with a separate enrollment secret.
+- Per-device random bearer tokens; only token hashes are held server-side.
+- Device heartbeat and basic inventory: hostname, OS, architecture, uptime, memory, load average.
+- Authenticated event ingestion, admin-only inventory/event reads, and device-token revocation.
+- Node.js 20+ endpoint agent for Windows, macOS, and Linux.
+- Four automated API tests.
 
-## Run locally
-Requires Node.js 20+. Run `npm start`, then open http://localhost:3000. Set `JB_RPE_API_TOKEN` before sending events.
+## Remote-access integrations
+- **RustDesk**: cross-platform remote desktop clients, including Windows, macOS, Linux, iOS, Android, and Web. Optional self-hosted RustDesk Server OSS supplies ID/signaling and relay services; advanced centralized management features are in Pro.
+- **MeshCentral**: separate self-hosted endpoint-management console for supported Windows/Linux endpoints, including remote desktop, terminal, and file management. Secure it with HTTPS, MFA, and restricted administrator access.
+- iPhone is a control/client device; it does not run this Node endpoint agent as a persistent background service.
 
-## Send a test event
+## Configure and run
+Set two different secrets in the hosting provider:
+- `JB_RPE_API_TOKEN`: administrator bearer token.
+- `JB_RPE_ENROLLMENT_TOKEN`: device enrollment token.
+
+Optional:
+- `PORT`: hosting platform port (default 3000).
+- `DATA_DIR`: reserved for a future persistent adapter; this release stores data in memory.
+
+Run locally:
 ```bash
-curl -X POST http://localhost:3000/api/events \
-  -H "Authorization: Bearer $JB_RPE_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"type":"test","severity":"info","source":"lab-host","message":"Authorized test event"}'
+npm test
+JB_RPE_API_TOKEN='admin-secret' JB_RPE_ENROLLMENT_TOKEN='enrollment-secret' npm start
 ```
+Open the dashboard and enter the admin token to see devices.
 
-Allowed types: `heartbeat`, `auth_failure`, `suspicious_login`, `malware_alert`, `policy_violation`, `system_health`, `test`. Allowed severities: `info`, `low`, `medium`, `high`, `critical`.
+Enroll an endpoint (Node.js 20+):
+```bash
+export JB_RPE_URL='https://YOUR-JB-RPE-HOST'
+export JB_RPE_ENROLLMENT_TOKEN='YOUR-ENROLLMENT-SECRET'
+node agent/agent.js
+```
+On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$env:JB_RPE_ENROLLMENT_TOKEN=...`. The agent enrolls once, stores its device token in `~/.jb-rpe/agent.json` with restrictive permissions where supported, and sends a heartbeat every 60 seconds. Run it visibly while testing. Stop with Ctrl+C. Revoke a device in the dashboard before deleting its local state.
 
-## Deploy
-Node web service; build `npm install`; start `npm start`; set `JB_RPE_API_TOKEN` to a long random secret; health check `/healthz`.
+## API
+- `GET /healthz`, `GET /api/status`
+- `POST /api/agents/enroll` (enrollment token)
+- `POST /api/agents/heartbeat` (per-device token)
+- `GET /api/agents`, `DELETE /api/agents/:id` (admin token)
+- `POST /api/events` (admin or enrolled agent token), `GET /api/events` (admin token)
 
-## Limitations
-This initial release stores events in memory; events are lost on restart or redeploy. Add a database for durable incident records. Free web hosting can sleep or impose usage limits and does not guarantee continuous 24/7 uptime. Always-on workers and durable storage generally require paid hosting or a provider with an explicit always-on free guarantee.
+## Security and limitations
+The agent reports inventory and health only. It does not accept remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal/file-management is delegated to visible, established tools such as RustDesk and MeshCentral.
 
-## Security boundary
-For authorized defensive monitoring and controlled lab testing only. It intentionally excludes credential/OTP theft, covert keylogging, stealth persistence, and unauthorized device control. Do not submit secrets or personal data in event metadata.
+This release uses in-memory storage; events and enrollment records reset when the service restarts. A persistent database/storage adapter is required before production use. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
+
+## Tests
+`npm test`
