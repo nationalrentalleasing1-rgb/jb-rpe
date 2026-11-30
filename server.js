@@ -1,9 +1,9 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 const MAX_EVENTS=500,severities=new Set(['info','low','medium','high','critical']),types=new Set(['heartbeat','auth_failure','suspicious_login','malware_alert','policy_violation','system_health','test']);
-const clean=(v,n=120)=>String(v??'').replace(/[\\x00-\\x1f\\x7f]/g,'').slice(0,n);
+const clean=(v,n=120)=>String(v??'').split('').filter(ch=>{const c=ch.charCodeAt(0);return c>=32&&c!==127}).join('').slice(0,n);
 function equal(a,b){if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
-function token(req){const m=/^Bearer\\s+(.+)$/i.exec(req.headers.authorization||'');return m?m[1]:''}
+function token(req){const h=String(req.headers.authorization||'');return h.slice(0,7).toLowerCase()==='bearer '?h.slice(7).trim():''}
 function body(req){return new Promise((ok,no)=>{let s='';req.on('data',c=>{s+=c;if(Buffer.byteLength(s)>16384){no(Error('Request body too large'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch{no(Error('Invalid JSON'))}});req.on('error',no)})}
 function createApp(opts={}) {
  const agents=new Map(),events=[];
