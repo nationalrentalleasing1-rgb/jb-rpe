@@ -54,3 +54,16 @@ This release uses in-memory storage; events and enrollment records reset when th
 
 ## Tests
 `npm test`
+
+## V7.4 account operations (feature branch)
+The additive account-operations slice adds an authenticated inventory API and dashboard panel for accounts the operator owns or administers. It stores provider account identifiers and metadata only; it does not store passwords, create accounts at third-party providers, defeat CAPTCHA/MFA/identity checks, or perform external account takeover.
+
+- `GET /api/accounts/platforms` — list platform adapter capability descriptors.
+- `POST /api/accounts` — create a local account record; requires admin auth and `ownerConfirmed: true`, plus `platform`, `displayName`, and `providerAccountId`.
+- `GET /api/accounts` and `GET /api/accounts/:id` — read account inventory (admin auth).
+- `PATCH /api/accounts/:id` — update local metadata and security status (admin auth).
+- `POST /api/accounts/:id/verification` — record a verification workflow state; setting `verified` requires `humanAttested: true`.
+- `POST /api/accounts/:id/findings` — attach a security finding to an account record.
+- `DELETE /api/accounts/:id` — remove the local JB RPE record only; it does not delete the provider account.
+
+Storage remains in-memory in this MVP and resets on restart. Provider-specific account provisioning, durable storage, and external OAuth/API adapters are not implemented by this slice.
