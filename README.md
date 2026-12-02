@@ -11,6 +11,21 @@ Cross-platform defensive control-plane MVP for devices you own or are explicitly
 - Node.js 20+ endpoint agent for Windows, macOS, and Linux.
 - Four automated API tests.
 
+## REA defensive security audit tools
+
+The REA module adds local source-secret exposure scanning with redacted evidence, exact-host HTTPS scope validation, and an authentication-posture audit for MFA, cookie flags, rate limiting, session rotation, CSRF, password hashing, and recovery controls.
+
+Examples:
+
+```bash
+node tools/rea_security_audit_cli.js scan .
+node tools/rea_security_audit_cli.js auth-audit auth-controls.json
+node tools/rea_security_audit_cli.js scope-check https://app.example.com/login app.example.com
+npm test
+```
+
+See [REA security audit documentation](docs/REA_SECURITY_AUDIT.md). These utilities do not extract usable credentials, attempt logins, replay sessions, exploit remote systems, or execute remote commands.
+
 ## Remote-access integrations
 - **RustDesk**: cross-platform remote desktop clients, including Windows, macOS, Linux, iOS, Android, and Web. Optional self-hosted RustDesk Server OSS supplies ID/signaling and relay services; advanced centralized management features are in Pro.
 - **MeshCentral**: separate self-hosted endpoint-management console for supported Windows/Linux endpoints, including remote desktop, terminal, and file management. Secure it with HTTPS, MFA, and restricted administrator access.
