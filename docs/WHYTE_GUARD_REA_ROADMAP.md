@@ -5,7 +5,9 @@ The existing application is a Node.js 20+ control plane with a responsive dashbo
 health/status endpoints, authenticated endpoint enrollment, per-device bearer tokens stored
 as hashes, heartbeat/inventory reporting, event ingestion, admin-only inventory/event reads,
 and device-token revocation. The endpoint agent reports host inventory and health. It does not
-execute arbitrary remote commands. The server currently keeps agent/event state in memory.
+execute arbitrary remote commands. The server now persists agent records (token hashes only),
+heartbeats, and the latest 500 events to an atomic JSON file under DATA_DIR. This is single-process
+storage, not a shared database; durable host storage is still required.
 
 ## REA operating contract
 1. Research: inspect repository state, requirements, dependencies, and actual environment.
@@ -18,7 +20,7 @@ execute arbitrary remote commands. The server currently keeps agent/event state 
 - [x] Add permanent Copilot repository instructions.
 - [x] Add REA roadmap and honest feature-status contract.
 - [x] Add a dependency-free REA task pipeline primitive with tests.
-- [ ] Add durable storage behind a repository interface; migrate in-memory data safely.
+- [x] Add dependency-free atomic JSON persistence and preserve existing API behavior.
 - [ ] Add schema migrations, backup/restore, retention, and storage health checks.
 - [ ] Add a specialist registry with typed capabilities and explicit permission profiles.
 - [ ] Add local model adapters (Ollama/llama.cpp) with availability detection and offline mode.
@@ -26,7 +28,9 @@ execute arbitrary remote commands. The server currently keeps agent/event state 
 - [ ] Add scoped security assessment adapters and structured evidence/reporting.
 - [ ] Add authenticated, job-scoped remote workers with cancellation, audit, and revocation.
 - [ ] Add capability discovery, dependency/license checks, and health checks.
-- [ ] Add CI tests, security checks, and deployment verification.
+- [x] Existing GitHub Actions Node.js test workflow runs on pull requests; the initial REA test run passed. Persistence tests are now in the latest workflow run and awaiting its result.
+- [ ] Add schema migrations, backup/restore, retention, and storage health checks.
+- [ ] Add CI security checks and deployment verification.
 
 ## Security design
 Use explicit target allowlists, rate/time/resource limits, non-destructive proof-of-impact,
