@@ -69,3 +69,25 @@ This release uses in-memory storage; events and enrollment records reset when th
 
 ## Tests
 `npm test`
+
+
+## JB RPE CEO Vault — defensive lab modules
+
+The additive CEO Vault package provides:
+- Redacted local source-secret scanning.
+- Offline account-takeover risk simulations using synthetic events.
+- Authentication/MFA/session-security posture audits.
+- Endpoint remote-access threat telemetry detection.
+- AES-256-GCM authenticated encryption helpers for evidence envelopes.
+
+See [CEO Vault documentation](docs/CEO_VAULT.md). Run the tools with Node.js 20+:
+
+```bash
+node tools/ceo_vault.js secret-scan .
+node tools/ceo_vault.js ato-sim lab-events.json
+node tools/ceo_vault.js auth-audit auth-controls.json
+node tools/ceo_vault.js remote-threat-audit endpoint-events.json
+npm test
+```
+
+These modules are local/offline and defensive. They do not collect usable credentials, access real accounts, bypass third-party authentication, or provide covert remote execution.
