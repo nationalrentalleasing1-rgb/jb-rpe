@@ -1,71 +1,90 @@
-# JB RPE — Authorized Remote Administration & Security Operations
+# JB RPE — Authorized Operations Agent
 
-Cross-platform defensive control-plane MVP for devices you own or are explicitly authorized to manage.
+JB RPE is a portable, self-hostable control plane for devices you own or are explicitly authorized to manage. It provides a browser dashboard, a JSON HTTP API, and a visible Node.js endpoint agent.
 
-## Included in this release
-- Responsive operations dashboard and public health/status endpoints.
-- Authenticated device enrollment with a separate enrollment secret.
-- Per-device random bearer tokens; only token hashes are held server-side.
-- Device heartbeat and basic inventory: hostname, OS, architecture, uptime, memory, load average.
-- Authenticated event ingestion, admin-only inventory/event reads, and device-token revocation.
-- Node.js 20+ endpoint agent for Windows, macOS, and Linux.
-- Four automated API tests.
+## Supported use
 
-## REA defensive security audit tools
+- **PC endpoints:** Windows, macOS, and Linux with Node.js 20+.
+- **Phone control:** open the hosted dashboard in Safari/Chrome on iPhone or Android. A phone can administer enrolled endpoints through the web dashboard.
+- **AI-app integration:** any AI client that can call authenticated HTTP/REST tools can integrate through the JSON API. This is not a claim of native plug-ins for every AI app. An MCP adapter is a separate integration layer; this repository currently exposes REST.
+- **iPhone endpoint agent:** iOS does not run this Node.js agent as a persistent background service. Use the phone as a control surface; run the endpoint agent on a PC or supported server.
 
-The REA module adds local source-secret exposure scanning with redacted evidence, exact-host HTTPS scope validation, and an authentication-posture audit for MFA, cookie flags, rate limiting, session rotation, CSRF, password hashing, and recovery controls.
+## Features
 
-Examples:
+- Separate admin and enrollment bearer tokens; unique per-device tokens are stored as hashes.
+- Heartbeats and device inventory.
+- Authenticated event ingestion, inventory, event history, revocation, and job queue.
+- Allowlisted diagnostics: hostname, system, disk, process, service, and agent-log summaries.
+- Scoped workspace listing/read/write/delete, with explicit approval for mutations.
+- Service start/stop/restart only for exact locally allowlisted service names and with explicit approval.
+- PostgreSQL JSONB snapshot persistence.
+- CEO Vault defensive tools: redacted local secret scanning, synthetic ATO risk simulation, authentication posture audit, remote-access threat telemetry checks, and AES-256-GCM evidence helper.
+
+## Deploy on Render + Neon
+
+1. Configure PostgreSQL and set the DATABASE_URL secret on the Render service. Use a Neon connection string for the jb_rpe_app role, database neondb, and keep SSL enabled.
+2. The Render Blueprint generates JB_RPE_API_TOKEN and JB_RPE_ENROLLMENT_TOKEN as separate secrets.
+3. Deploy the rea-ceo-vault branch. The server refuses to start without DATABASE_URL.
+4. Verify GET /healthz and GET /api/status; status should report PostgreSQL storage.
+5. Keep the admin and enrollment tokens private. The enrollment token is used only to enroll new endpoints.
+
+The server creates public.jb_rpe_state if it does not exist. The application role needs USAGE on schema public and SELECT/INSERT/UPDATE/DELETE on that table.
+
+## Run a PC endpoint
+
+Install Node.js 20+ and clone this repository. In a terminal:
 
 ```bash
-node tools/rea_security_audit_cli.js scan .
-node tools/rea_security_audit_cli.js auth-audit auth-controls.json
-node tools/rea_security_audit_cli.js scope-check https://app.example.com/login app.example.com
-npm test
+npm install
 ```
 
-See [REA security audit documentation](docs/REA_SECURITY_AUDIT.md). These utilities do not extract usable credentials, attempt logins, replay sessions, exploit remote systems, or execute remote commands.
+Set these environment variables before launching:
 
-## Remote-access integrations
-- **RustDesk**: cross-platform remote desktop clients, including Windows, macOS, Linux, iOS, Android, and Web. Optional self-hosted RustDesk Server OSS supplies ID/signaling and relay services; advanced centralized management features are in Pro.
-- **MeshCentral**: separate self-hosted endpoint-management console for supported Windows/Linux endpoints, including remote desktop, terminal, and file management. Secure it with HTTPS, MFA, and restricted administrator access.
-- iPhone is a control/client device; it does not run this Node endpoint agent as a persistent background service.
+- JB_RPE_URL=https://YOUR-JB-RPE-HOST
+- JB_RPE_ENROLLMENT_TOKEN=YOUR-ENROLLMENT-TOKEN
 
-## Configure and run
-Set two different secrets in the hosting provider:
-- `JB_RPE_API_TOKEN`: administrator bearer token.
-- `JB_RPE_ENROLLMENT_TOKEN`: device enrollment token.
+Windows PowerShell:
 
-Optional:
-- `PORT`: hosting platform port (default 3000).
-- `DATA_DIR`: reserved for a future persistent adapter; this release stores data in memory.
-
-Run locally:
-```bash
-npm test
-JB_RPE_API_TOKEN='admin-secret' JB_RPE_ENROLLMENT_TOKEN='enrollment-secret' npm start
+```powershell
+$env:JB_RPE_URL = "https://YOUR-JB-RPE-HOST"
+$env:JB_RPE_ENROLLMENT_TOKEN = "YOUR-ENROLLMENT-TOKEN"
+node .\agent\agent.js
 ```
-Open the dashboard and enter the admin token to see devices.
 
-Enroll an endpoint (Node.js 20+):
+macOS/Linux:
+
 ```bash
-export JB_RPE_URL='https://YOUR-JB-RPE-HOST'
-export JB_RPE_ENROLLMENT_TOKEN='YOUR-ENROLLMENT-SECRET'
+export JB_RPE_URL="https://YOUR-JB-RPE-HOST"
+export JB_RPE_ENROLLMENT_TOKEN="YOUR-ENROLLMENT-TOKEN"
 node agent/agent.js
 ```
-On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$env:JB_RPE_ENROLLMENT_TOKEN=...`. The agent enrolls once, stores its device token in `~/.jb-rpe/agent.json` with restrictive permissions where supported, and sends a heartbeat every 60 seconds. Run it visibly while testing. Stop with Ctrl+C. Revoke a device in the dashboard before deleting its local state.
 
-## API
-- `GET /healthz`, `GET /api/status`
-- `POST /api/agents/enroll` (enrollment token)
-- `POST /api/agents/heartbeat` (per-device token)
-- `GET /api/agents`, `DELETE /api/agents/:id` (admin token)
-- `POST /api/events` (admin or enrolled agent token), `GET /api/events` (admin token)
+The agent enrolls once, stores its device token under ~/.jb-rpe/agent.json, sends a heartbeat every 60 seconds, and polls the approved job queue. Run it visibly; stop with Ctrl+C. Revoke a device from the dashboard before retiring it.
 
-## Security and limitations
-The agent reports inventory and health only. It does not accept remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal/file-management is delegated to visible, established tools such as RustDesk and MeshCentral.
+## API surface
 
-This release uses in-memory storage; events and enrollment records reset when the service restarts. A persistent database/storage adapter is required before production use. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
+- GET /healthz, GET /api/status
+- POST /api/agents/enroll — enrollment token
+- POST /api/agents/heartbeat — device token
+- GET /api/agents, DELETE /api/agents/:id — admin token
+- POST /api/agents/:id/jobs, GET /api/jobs — admin token
+- GET /api/agents/jobs/next, POST /api/agents/jobs/:jobId/result — device token
+- POST /api/events — admin or device token; GET /api/events — admin token
 
-## Tests
-`npm test`
+See docs/LAB_REMOTE_OPERATIONS.md, docs/CEO_VAULT.md, and docs/POSTGRESQL_STORAGE.md.
+
+## Security boundaries
+
+The endpoint agent does not provide arbitrary shell execution, credential extraction, real-account takeover, authentication bypass against third parties, stealth, covert surveillance, or hidden persistence. It performs visible, allowlisted operations only. Remote desktop should use a separate transparent product such as RustDesk or MeshCentral.
+
+## Reliability
+
+Render Free web services can spin down while idle, so they are not guaranteed to be continuously online. Neon Free compute may suspend when idle and resume on demand. This is suitable for a low-volume lab but does not guarantee 24/7 low-latency availability. Use paid always-on compute for production uptime.
+
+## Test
+
+```bash
+npm test
+```
+
+The CI workflow runs the test suite on pushes to main and rea-ceo-vault.
