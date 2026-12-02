@@ -1,0 +1,182 @@
+openapi: 3.1.0
+info:
+  title: JB RPE Operations API
+  version: 1.1.0
+  description: Authenticated REST API for authorized device enrollment, monitoring, diagnostics, and controlled lab operations.
+servers:
+  - url: https://jb-rpe.onrender.com
+security:
+  - AdminBearer: []
+paths:
+  /healthz:
+    get:
+      security: []
+      summary: Health check
+      responses:
+        '200':
+          description: Service health
+  /api/status:
+    get:
+      security: []
+      summary: Service and storage status
+      responses:
+        '200':
+          description: Operational status
+  /api/agents:
+    get:
+      summary: List enrolled devices
+      responses:
+        '200':
+          description: Device inventory
+  /api/agents/enroll:
+    post:
+      security:
+        - EnrollmentBearer: []
+      summary: Enroll a device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, platform]
+              properties:
+                name: { type: string }
+                platform: { type: string }
+                arch: { type: string }
+                agentVersion: { type: string }
+      responses:
+        '201':
+          description: Enrolled; device token is returned once
+  /api/agents/heartbeat:
+    post:
+      security:
+        - DeviceBearer: []
+      summary: Submit device heartbeat and basic metrics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agentId, metrics]
+              properties:
+                agentId: { type: string }
+                metrics: { type: object }
+      responses:
+        '200':
+          description: Heartbeat accepted
+  /api/agents/{id}:
+    delete:
+      summary: Revoke a device
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Device revoked
+  /api/agents/{id}/jobs:
+    post:
+      summary: Queue an allowlisted diagnostic or approved lab operation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [command]
+              properties:
+                command:
+                  type: string
+                  enum: [hostname, system_summary, disk_summary, process_summary, service_summary, agent_logs, workspace_list, workspace_read, workspace_write, workspace_delete, service_action]
+                path: { type: string }
+                content: { type: string, maxLength: 6000 }
+                approved: { type: boolean }
+                action: { type: string, enum: [start, stop, restart] }
+                service: { type: string }
+      responses:
+        '202':
+          description: Job queued
+  /api/agents/jobs/next:
+    get:
+      security:
+        - DeviceBearer: []
+      summary: Fetch next queued job assigned to this device
+      responses:
+        '200':
+          description: Job or null
+  /api/agents/jobs/{jobId}/result:
+    post:
+      security:
+        - DeviceBearer: []
+      summary: Submit a completed job result
+      parameters:
+        - in: path
+          name: jobId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: { type: object }
+      responses:
+        '200':
+          description: Result accepted
+  /api/jobs:
+    get:
+      summary: List job queue and results
+      responses:
+        '200':
+          description: Jobs
+  /api/events:
+    get:
+      summary: List security and operational events
+      responses:
+        '200':
+          description: Events
+    post:
+      security:
+        - DeviceBearer: []
+        - AdminBearer: []
+      summary: Submit an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string }
+                severity: { type: string, enum: [info, low, medium, high, critical] }
+                message: { type: string, maxLength: 500 }
+                metadata: { type: object }
+      responses:
+        '201':
+          description: Event accepted
+components:
+  securitySchemes:
+    AdminBearer:
+      type: http
+      scheme: bearer
+      description: JB_RPE_API_TOKEN; administrator operations only.
+    EnrollmentBearer:
+      type: http
+      scheme: bearer
+      description: JB_RPE_ENROLLMENT_TOKEN; enrollment only.
+    DeviceBearer:
+      type: http
+      scheme: bearer
+      description: Per-device token returned once during enrollment.
