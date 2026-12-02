@@ -38,7 +38,7 @@ Set two different secrets in the hosting provider:
 
 Optional:
 - `PORT`: hosting platform port (default 3000).
-- `DATA_DIR`: reserved for a future persistent adapter; this release stores data in memory.
+- `DATA_DIR`: directory for durable server state (defaults to `./data`). Mount a persistent disk at this path on your host.
 
 Run locally:
 ```bash
@@ -65,7 +65,7 @@ On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$e
 ## Security and limitations
 The agent reports inventory and health only. It does not accept remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal/file-management is delegated to visible, established tools such as RustDesk and MeshCentral.
 
-This release uses in-memory storage; events and enrollment records reset when the service restarts. A persistent database/storage adapter is required before production use. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
+Device enrollment records (including token hashes), heartbeats, and the latest 500 events are stored in an atomic JSON state file under `DATA_DIR` and survive process restarts when that directory is on durable storage. Restrict filesystem access to the service account and back up the data directory. This adapter is intended for a single server process; multi-instance deployments need a shared database with transactions and concurrency control. If the host has an ephemeral filesystem, state can still be lost when the host replaces the instance. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
 
 ## Tests
 `npm test`
