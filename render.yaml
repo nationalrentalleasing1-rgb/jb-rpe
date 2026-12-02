@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: jb-rpe
+    runtime: node
+    plan: free
+    region: singapore
+    branch: rea-ceo-vault
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JB_RPE_API_TOKEN
+        sync: false
+      - key: JB_RPE_ENROLLMENT_TOKEN
+        sync: false
