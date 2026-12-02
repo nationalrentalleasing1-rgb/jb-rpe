@@ -57,7 +57,7 @@ On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$e
 
 ## Authenticated lab diagnostics
 
-The endpoint agent now polls an authenticated job queue and executes only three built-in, read-only diagnostics: `hostname`, `system_summary`, and `disk_summary`. Admins queue jobs through `POST /api/agents/:id/jobs` and inspect results through `GET /api/jobs`. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md). This is not an arbitrary shell or covert remote-control channel.
+The endpoint agent polls an authenticated job queue and supports allowlisted read-only diagnostics: system/disk summaries, process and service inventory, its own operational logs, and scoped workspace file listing/reading (8 KiB maximum). The dashboard queues jobs and displays results. File reads are restricted to `JB_RPE_WORKSPACE`; no arbitrary shell or service control is exposed. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md).
 
 ## API
 - `GET /healthz`, `GET /api/status`
@@ -69,7 +69,7 @@ The endpoint agent now polls an authenticated job queue and executes only three 
 - `POST /api/events` (admin or enrolled agent token), `GET /api/events` (admin token)
 
 ## Security and limitations
-The agent reports inventory and health only. It does not accept remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal/file-management is delegated to visible, established tools such as RustDesk and MeshCentral.
+The agent reports inventory and health and runs the allowlisted, read-only lab diagnostics documented above. It does not accept arbitrary remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal and write-capable file management remain delegated to visible, established tools such as RustDesk and MeshCentral.
 
 This release uses in-memory storage; events and enrollment records reset when the service restarts. A persistent database/storage adapter is required before production use. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
 
