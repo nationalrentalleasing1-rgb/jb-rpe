@@ -55,11 +55,17 @@ node agent/agent.js
 ```
 On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$env:JB_RPE_ENROLLMENT_TOKEN=...`. The agent enrolls once, stores its device token in `~/.jb-rpe/agent.json` with restrictive permissions where supported, and sends a heartbeat every 60 seconds. Run it visibly while testing. Stop with Ctrl+C. Revoke a device in the dashboard before deleting its local state.
 
+## Authenticated lab diagnostics
+
+The endpoint agent now polls an authenticated job queue and executes only three built-in, read-only diagnostics: `hostname`, `system_summary`, and `disk_summary`. Admins queue jobs through `POST /api/agents/:id/jobs` and inspect results through `GET /api/jobs`. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md). This is not an arbitrary shell or covert remote-control channel.
+
 ## API
 - `GET /healthz`, `GET /api/status`
 - `POST /api/agents/enroll` (enrollment token)
 - `POST /api/agents/heartbeat` (per-device token)
 - `GET /api/agents`, `DELETE /api/agents/:id` (admin token)
+- `POST /api/agents/:id/jobs`, `GET /api/jobs` (admin token; allowlisted diagnostics)
+- `GET /api/agents/jobs/next`, `POST /api/agents/jobs/:jobId/result` (enrolled agent token)
 - `POST /api/events` (admin or enrolled agent token), `GET /api/events` (admin token)
 
 ## Security and limitations
