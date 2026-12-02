@@ -1,65 +1,36 @@
-# JB RPE MCP desktop integration
+# JB RPE desktop integration
 
-JB RPE is live at https://jb-rpe.onrender.com. This repository includes a local MCP stdio bridge so compatible desktop agents can call the same hosted backend. Each desktop client must be configured separately; this does not install or authenticate itself on the user's PC.
+The hosted JB RPE API is deployed at `https://jb-rpe.onrender.com`. Its authenticated API is shared by compatible desktop clients through the local MCP stdio bridge in `mcp-stdio.js`.
 
-## Requirements
-- Node.js 20+
-- This repository cloned locally
-- JB_RPE_API_TOKEN stored as an environment variable on that PC (never commit it)
+## Windows one-command setup
 
-## GitHub Copilot in VS Code
-Open the folder containing this repository. Create or edit the Copilot user MCP file at `~/.copilot/mcp-config.json` (Windows: `%USERPROFILE%\.copilot\mcp-config.json`). Use:
+1. Clone this repository and check out branch `rea-ceo-vault`.
+2. Install Node.js 20 or newer. Install VS Code with GitHub Copilot and/or OpenCode.
+3. Open PowerShell in the repository root and run:
 
-```json
-{
-  "mcpServers": {
-    "jbRpe": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["C:/PATH/TO/jb-rpe/mcp-stdio.js"],
-      "env": {
-        "JB_RPE_URL": "https://jb-rpe.onrender.com",
-        "JB_RPE_API_TOKEN": "${JB_RPE_API_TOKEN}"
-      },
-      "tools": ["*"]
-    }
-  }
-}
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\setup-desktop.ps1
 ```
 
-Set the environment variable `JB_RPE_API_TOKEN` in the OS environment before launching VS Code. Replace the example path with the actual path. In VS Code, run Chat: Open Customizations → MCP Servers and verify the server; then ask Copilot to call `jb_rpe_status`.
+The script securely prompts for `JB_RPE_API_TOKEN`, stores it as a Windows user environment variable, writes the GitHub Copilot MCP configuration under `%USERPROFILE%\.copilot\mcp-config.json`, and adds the local bridge to OpenCode globally if its CLI is installed. It does not put the token in Git or the config file. Restart VS Code and OpenCode after setup so they inherit the environment variable.
 
-## OpenCode
-Run from a terminal after setting `JB_RPE_API_TOKEN` in the OS environment:
+## Verify
 
-```sh
-opencode mcp add jb-rpe --global -- node /absolute/path/to/jb-rpe/mcp-stdio.js
-```
+- Copilot Chat / Agent: ask it to call `jb_rpe_status`.
+- OpenCode: run `opencode mcp list`, then ask the agent to call `jb_rpe_status`.
+- The service health endpoint is `https://jb-rpe.onrender.com/healthz`; admin MCP tools use the API bearer token.
 
-If your OpenCode version requires manual configuration, add a local server under `mcp.servers`:
+## Other compatible clients
 
-```json
-{
-  "mcp": {
-    "servers": {
-      "jbRpe": {
-        "type": "local",
-        "command": ["node", "/absolute/path/to/jb-rpe/mcp-stdio.js"],
-        "environment": {
-          "JB_RPE_URL": "https://jb-rpe.onrender.com",
-          "JB_RPE_API_TOKEN": "{env:JB_RPE_API_TOKEN}"
-        }
-      }
-    }
-  }
-}
-```
+Any client supporting a local MCP stdio server can run `node /absolute/path/to/jb-rpe/mcp-stdio.js` with `JB_RPE_API_TOKEN` and `JB_RPE_URL` in its process environment. Configure the executable and arguments using that client's own MCP settings. Not every AI client supports MCP, and no universal setting can force an unsupported client to connect.
 
-## Tools exposed
+## Exposed tools
+
 - `jb_rpe_status`
 - `jb_rpe_list_agents`
 - `jb_rpe_list_jobs`
 - `jb_rpe_list_events`
-- `jb_rpe_queue_diagnostic` (allowlisted, non-destructive diagnostics only)
+- `jb_rpe_queue_diagnostic` — allowlisted, non-destructive diagnostics only.
 
-The bridge does not expose arbitrary shell execution, credential collection, stealth, or covert monitoring. Keep the admin token in the PC's private environment. Render Free may sleep when idle, so first calls can be delayed.
+The bridge does not expose arbitrary shell execution, credential collection, stealth, or covert monitoring. Render Free may sleep while idle; first requests after inactivity can be delayed.
