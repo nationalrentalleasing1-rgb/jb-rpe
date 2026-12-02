@@ -32,6 +32,9 @@ storage, not a shared database; durable host storage is still required.
 - [ ] Add schema migrations, backup/restore, retention, and storage health checks.
 - [ ] Add CI security checks and deployment verification.
 
+## Legacy preservation contract
+See [LEGACY_MODULE_PRESERVATION.md](./LEGACY_MODULE_PRESERVATION.md). Existing modules are preserved; unreviewed legacy functionality is inventoried and isolated from new operational paths rather than silently deleted or activated. Defensive authentication/MFA implementation testing is in scope; operational bypass and unauthorized account access are not.
+
 ## Security design
 Use explicit target allowlists, rate/time/resource limits, non-destructive proof-of-impact,
 audit records, cancellation, and human approval for high-impact external actions. Support
