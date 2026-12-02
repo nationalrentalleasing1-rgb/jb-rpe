@@ -28,5 +28,21 @@ function createApp(opts={}) {
   return send(res,404,{error:'Not found'});
  }catch(e){return send(res,e.code==='DB_STORAGE_ERROR'?500:400,{error:e.message||'Invalid request'})}});return server;
 }
-if(require.main===module){const app=createApp();app.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{console.log('JB RPE listening');if(!process.env.JB_RPE_API_TOKEN)console.warn('Admin API locked: JB_RPE_API_TOKEN missing');if(!process.env.JB_RPE_ENROLLMENT_TOKEN)console.warn('Enrollment disabled: JB_RPE_ENROLLMENT_TOKEN missing')});process.on('SIGTERM',()=>app.close(()=>process.exit(0)))}
+if(require.main===module){
+ (async()=>{
+  if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL is required; refusing to start without persistent storage');
+  const {createStore}=require('./storage/postgres');
+  const store=createStore();
+  await store.init();
+  const initialState=await store.load();
+  const app=createApp({store,initialState});
+  app.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>{
+   console.log('JB RPE listening with PostgreSQL persistence');
+   if(!process.env.JB_RPE_API_TOKEN)console.warn('Admin API locked: JB_RPE_API_TOKEN missing');
+   if(!process.env.JB_RPE_ENROLLMENT_TOKEN)console.warn('Enrollment disabled: JB_RPE_ENROLLMENT_TOKEN missing');
+  });
+  const shutdown=()=>app.close(async()=>{try{await store.close()}finally{process.exit(0)}});
+  process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
+ })().catch(error=>{console.error('JB RPE startup failed:',error.message);process.exit(1)});
+}
 module.exports={createApp};
