@@ -30,7 +30,7 @@ async function callTool(name, args) {
   }
   throw new Error('Unknown JB RPE tool');
 }
-function send(message) { process.stdout.write(JSON.stringify(message) + '\\n'); }
+function send(message) { process.stdout.write(JSON.stringify(message) + '\n'); }
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
 rl.on('line', async line => {
   let req;
