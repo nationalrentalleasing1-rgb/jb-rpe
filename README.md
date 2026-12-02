@@ -57,7 +57,7 @@ On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$e
 
 ## Authenticated lab diagnostics
 
-The endpoint agent polls an authenticated job queue and supports allowlisted read-only diagnostics: system/disk summaries, process and service inventory, its own operational logs, and scoped workspace file listing/reading (8 KiB maximum). The dashboard queues jobs and displays results. File reads are restricted to `JB_RPE_WORKSPACE`; no arbitrary shell or service control is exposed. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md).
+The endpoint agent polls an authenticated job queue and supports allowlisted read-only diagnostics: system/disk summaries, process and service inventory, its own operational logs, and scoped workspace file listing/reading (5 KiB maximum). The dashboard queues jobs and displays results. File reads are restricted to `JB_RPE_WORKSPACE`; no arbitrary shell or service control is exposed. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md).
 
 ## API
 - `GET /healthz`, `GET /api/status`
