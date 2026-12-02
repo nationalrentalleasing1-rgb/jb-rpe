@@ -11,12 +11,12 @@ For each enrolled endpoint, choose an operation and press Run:
 - Process summary: process names/PIDs (Windows tasklist or POSIX ps).
 - Service summary: service inventory only (Windows sc query, macOS launchctl list, Linux systemctl list-units).
 - Agent logs: last 100 lines of the agent's own local operational log.
-- Workspace files: list up to 100 regular files in the configured workspace.
-- Read workspace file: read one regular file up to 8 KiB, relative to the workspace root.
+- Workspace files: list up to 30 regular files in the configured workspace.
+- Read workspace file: read one regular file up to 5 KiB, relative to the workspace root.
 
 ## Workspace boundaries
 
-Set `JB_RPE_WORKSPACE` on the endpoint to a dedicated directory. The default is `~/JB-RPE-Workspace`. File reads reject absolute paths, parent traversal, backslashes, symlink escapes, non-regular files, and files larger than 8 KiB. The agent never reads outside this workspace through this operation. Avoid placing secrets, browser profiles, password stores, or private keys in the workspace.
+Set `JB_RPE_WORKSPACE` on the endpoint to a dedicated directory. The default is `~/JB-RPE-Workspace`. File reads reject absolute paths, parent traversal, backslashes, symlink escapes, non-regular files, and files larger than 5 KiB. The agent never reads outside this workspace through this operation. Avoid placing secrets, browser profiles, password stores, or private keys in the workspace.
 
 ## Endpoint configuration
 
