@@ -55,9 +55,9 @@ node agent/agent.js
 ```
 On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$env:JB_RPE_ENROLLMENT_TOKEN=...`. The agent enrolls once, stores its device token in `~/.jb-rpe/agent.json` with restrictive permissions where supported, and sends a heartbeat every 60 seconds. Run it visibly while testing. Stop with Ctrl+C. Revoke a device in the dashboard before deleting its local state.
 
-## Authenticated lab diagnostics
+## Authenticated lab operations
 
-The endpoint agent polls an authenticated job queue and supports allowlisted read-only diagnostics: system/disk summaries, process and service inventory, its own operational logs, and scoped workspace file listing/reading (5 KiB maximum). The dashboard queues jobs and displays results. File reads are restricted to `JB_RPE_WORKSPACE`; no arbitrary shell or service control is exposed. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md).
+The visible endpoint agent polls an authenticated job queue and supports allowlisted diagnostics, process/service inventory, bounded agent logs, and scoped workspace listing/reading/writing/deletion (6 KiB maximum). Workspace writes/deletions require explicit administrator approval; service start/stop/restart additionally requires an exact endpoint-local `JB_RPE_ALLOWED_SERVICES` allowlist. The dashboard exposes these operations with confirmation prompts. No arbitrary shell is accepted. See [lab remote operations](docs/LAB_REMOTE_OPERATIONS.md).
 
 ## API
 - `GET /healthz`, `GET /api/status`
@@ -69,7 +69,7 @@ The endpoint agent polls an authenticated job queue and supports allowlisted rea
 - `POST /api/events` (admin or enrolled agent token), `GET /api/events` (admin token)
 
 ## Security and limitations
-The agent reports inventory and health and runs the allowlisted, read-only lab diagnostics documented above. It does not accept arbitrary remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal and write-capable file management remain delegated to visible, established tools such as RustDesk and MeshCentral.
+The visible agent reports inventory and health and runs only the allowlisted operations documented above. Workspace writes/deletions and service controls are explicitly approved and constrained; service names must also be allowlisted locally. It does not accept arbitrary remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal remains delegated to visible, established tools such as RustDesk and MeshCentral.
 
 This release uses in-memory storage; events and enrollment records reset when the service restarts. A persistent database/storage adapter is required before production use. Render Free services can spin down after 15 minutes idle, may restart, and have ephemeral filesystems; they do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
 
