@@ -4,7 +4,7 @@ The OTP Lab is a synthetic-only local test harness. It does not connect to carri
 
 ## API
 
-All /api/otp-lab/* routes require the admin bearer token.
+All /api/otp-lab/* routes require the admin bearer token and configured JB_RPE_VAULT_KEY. The lab fails closed without the vault key so encrypted inbox messages remain decryptable after restarts and admin-token rotation. As with the CEO Vault, losing or rotating the key without a migration makes existing encrypted messages unrecoverable.
 
 - POST /api/otp-lab/sessions with {"label":"owned-app-staging","ttlSeconds":120,"maxAttempts":5} creates a six-digit synthetic OTP and a simulated inbox message.
 - GET /api/otp-lab/sessions lists session metadata only.
@@ -18,6 +18,7 @@ Codes are never returned by session creation or session listing. The simulated i
 
 Configure these Render environment variables:
 
+- JB_RPE_VAULT_KEY — required stable encryption key, shared with the CEO Vault.
 - JB_RPE_TELEGRAM_BOT_TOKEN — BotFather token; keep private.
 - JB_RPE_TELEGRAM_CHAT_ID — one numeric, authorized operator chat ID.
 - JB_RPE_TELEGRAM_WEBHOOK_SECRET — a long random secret used to authenticate Telegram webhook requests.
