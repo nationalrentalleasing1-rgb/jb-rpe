@@ -52,8 +52,8 @@ class MainActivity : Activity() {
         require(it.startsWith("https://")) { "Use an HTTPS server URL." }
     }
 
-    private fun request(path: String, method: String, bearer: String?, payload: JSONObject): JSONObject {
-        val conn = URL(base() + path).openConnection() as HttpURLConnection
+    private fun request(serverBase: String, path: String, method: String, bearer: String?, payload: JSONObject): JSONObject {
+        val conn = URL(serverBase + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = method
             conn.connectTimeout = 12000; conn.readTimeout = 12000
@@ -75,17 +75,19 @@ class MainActivity : Activity() {
 
     private fun enroll() {
         val token = enrollment.text.toString().trim()
+        val serverUrl = try { base() } catch (e: Exception) { show(e.message ?: "Invalid server URL"); return }
+        val deviceName = name.text.toString().ifBlank { android.os.Build.MODEL }
         if (token.isEmpty()) { show("Enter the enrollment token from your administrator."); return }
         show("Enrolling…")
         io.execute {
             try {
-                val result = request("/api/agents/enroll", "POST", token, JSONObject()
-                    .put("name", name.text.toString().ifBlank { android.os.Build.MODEL })
+                val result = request(serverUrl, "/api/agents/enroll", "POST", token, JSONObject()
+                    .put("name", deviceName)
                     .put("platform", "android")
                     .put("arch", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
                     .put("agentVersion", "1.0.0"))
                 val deviceToken = result.getString("agentToken")
-                store.save(result.getString("agentId"), deviceToken, base())
+                store.save(result.getString("agentId"), deviceToken, serverUrl)
                 runOnUiThread { enrollment.text.clear(); show("Enrolled successfully. Device token stored in Android Keystore.") }
             } catch (e: Exception) { runOnUiThread { show("Enrollment failed: ${e.message}") } }
         }
@@ -94,6 +96,7 @@ class MainActivity : Activity() {
     private fun heartbeat() {
         val token = store.deviceToken()
         val id = store.agentId()
+        val serverUrl = try { base() } catch (e: Exception) { show(e.message ?: "Invalid server URL"); return }
         if (token.isNullOrBlank() || id.isNullOrBlank()) { show("Enroll this device first."); return }
         show("Sending heartbeat…")
         io.execute {
@@ -105,7 +108,7 @@ class MainActivity : Activity() {
                     .put("uptimeSeconds", android.os.SystemClock.elapsedRealtime() / 1000)
                     .put("totalMemoryBytes", Runtime.getRuntime().maxMemory())
                     .put("freeMemoryBytes", Runtime.getRuntime().freeMemory())
-                request("/api/agents/heartbeat", "POST", token, JSONObject().put("agentId", id).put("metrics", metrics))
+                request(serverUrl, "/api/agents/heartbeat", "POST", token, JSONObject().put("agentId", id).put("metrics", metrics))
                 runOnUiThread { show("Connected. Last heartbeat accepted by JB RPE.") }
             } catch (e: Exception) { runOnUiThread { show("Heartbeat failed: ${e.message}") } }
         }
