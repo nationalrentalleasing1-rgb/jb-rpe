@@ -1,7 +1,7 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 const {sealVault,openVault}=require('./tools/ceo_vault');
-const MAX_EVENTS=500,MAX_VAULT_RECORDS=2000,MAX_VAULT_AUDIT=2000,severities=new Set(['info','low','medium','high','critical']),types=new Set(['heartbeat','auth_failure','suspicious_login','malware_alert','policy_violation','system_health','test']);
+const MAX_EVENTS=500,MAX_VAULT_RECORDS=500,MAX_VAULT_AUDIT=2000,severities=new Set(['info','low','medium','high','critical']),types=new Set(['heartbeat','auth_failure','suspicious_login','malware_alert','policy_violation','system_health','test']);
 const clean=(v,n=120)=>String(v??'').split('').filter(ch=>{const c=ch.charCodeAt(0);return c>=32&&c!==127}).join('').slice(0,n);
 function equal(a,b){if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
 function token(req){const h=String(req.headers.authorization||'');return h.slice(0,7).toLowerCase()==='bearer '?h.slice(7).trim():''}
@@ -49,8 +49,8 @@ function createApp(opts={}) {
    if(req.method==='GET'&&u.pathname==='/api/vault/audit/verify'){let expected=vaultAuditAnchorHash,valid=true;for(const entry of [...vaultAudit].reverse()){const {hash,...base}=entry;if(entry.previousHash!==expected){valid=false;break}const calculated=crypto.createHmac('sha256',vaultKey).update(entry.previousHash+JSON.stringify(base)).digest('hex');if(calculated!==hash){valid=false;break}expected=hash}return send(res,200,{valid,entriesChecked:vaultAudit.length,headHash:vaultAudit[0]?.hash||vaultAuditAnchorHash})}
    if(req.method==='GET'&&u.pathname==='/api/vault/backup')return send(res,200,{format:'jb-rpe-vault-backup',version:1,createdAt:new Date().toISOString(),auditAnchorHash:vaultAuditAnchorHash,records:vaultRecords,audit:vaultAudit});
    if(req.method==='POST'&&u.pathname==='/api/vault/restore'){
-    if(vaultRecords.length)return send(res,409,{error:'Restore is allowed only into an empty vault; export the current vault before any replacement workflow'});
-    const b=await body(req,5_000_000);
+    if(vaultRecords.length||vaultAudit.length)return send(res,409,{error:'Restore is allowed only into an empty vault; export the current vault before any replacement workflow'});
+    const b=await body(req,20_000_000);
     if(b.confirmRestore!==true||b.format!=='jb-rpe-vault-backup'||b.version!==1||!Array.isArray(b.records)||!Array.isArray(b.audit)||typeof b.auditAnchorHash!=='string'||!/^[a-f0-9]{64}$/.test(b.auditAnchorHash))return send(res,400,{error:'A valid version-1 backup and confirmRestore:true are required'});
     if(b.records.length>MAX_VAULT_RECORDS||b.audit.length>MAX_VAULT_AUDIT)return send(res,413,{error:'Backup exceeds vault retention limits'});
     try{
