@@ -42,4 +42,5 @@ class DeviceCredentialStore(context: Context) {
     fun save(id: String, token: String, server: String) { put("id", id); put("token", token); put("server", server) }
     fun agentId() = get("id")
     fun deviceToken() = get("token")
+    fun serverUrl() = get("server")
 }
