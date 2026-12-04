@@ -1,0 +1,36 @@
+# REA OTP / MFA defensive lab
+
+This module is designed for a local test harness or an application you own and are authorized to assess. It is not an integration with external login providers and does not intercept, bypass, or take over third-party accounts.
+
+## Dashboard workflow
+
+1. Connect to the dashboard with the administrator API token.
+2. In **REA OTP / MFA Security Lab**, start a local challenge.
+3. The lab returns a challenge ID, a randomly generated Base32 secret, and the current six-digit TOTP. This code is displayed only to make the local test reproducible; it is not delivered over SMS/email.
+4. Submit the displayed code. A successful verification consumes that time-step for the challenge; a repeated submission is reported as replay.
+5. Try an incorrect code repeatedly to observe the attempt lockout, or use the module's unit tests to verify expiry behavior.
+
+## API
+
+All routes below require `Authorization: Bearer <JB_RPE_API_TOKEN>`.
+
+- `POST /api/rea/mfa/policy-audit` — accepts boolean control fields and returns missing controls with severity and remediation.
+- `POST /api/rea/mfa/lab/start` — accepts optional `{"label":"test-account"}`, returns challenge ID, lab secret, code, and expiry.
+- `POST /api/rea/mfa/lab/verify` — accepts `{"challengeId":"...","code":"000000"}`, returns accepted/rejected result.
+
+## Policy fields
+
+`mfaRequired`, `phishingResistantMfa`, `totpReplayPrevention`, `otpAttemptLimit`, `recoveryCodesHashed`, `recoveryRequiresReauth`, `sessionRotationAfterMfa`, `mfaChangeNotification`, `backupFactor`, and `auditLogging`.
+
+Set a field to `true` only when the control has been verified in the application under assessment. The audit is a checklist, not a remote scanner; it does not infer the state of a target from its URL.
+
+## Implementation and limits
+
+- HOTP/TOTP use Node.js crypto and RFC-compatible HMAC-SHA1 dynamic truncation.
+- TOTP uses a 30-second step and six digits by default.
+- The lab has a five-minute challenge lifetime and five failed attempts by default.
+- Lab state is process-local and is cleared on restart. It is intentionally separate from production user authentication.
+- Never log OTPs, seeds, recovery codes, or bearer tokens. Use phishing-resistant MFA for privileged accounts where possible.
+- A passing policy checklist is not proof of security. Validate controls in a controlled staging environment and record evidence.
+
+Run tests with `npm test`.
