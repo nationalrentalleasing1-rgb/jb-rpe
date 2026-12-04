@@ -73,7 +73,7 @@ class MainActivity : Activity() {
             text = "Pair this device with your JB RPE server. Enrollment requires your operator-issued enrollment token."
             textSize = 14f
         })
-        server = field("Server URL", "https://jb-rpe.onrender.com")
+        server = field("Server URL", store.serverUrl() ?: "https://jb-rpe.onrender.com")
         name = field("Device name", Build.MANUFACTURER + " " + Build.MODEL)
         enrollment = field("Enrollment token")
         enrollment.inputType = 129
@@ -95,6 +95,27 @@ class MainActivity : Activity() {
         }
         root.addView(status)
         setContentView(ScrollView(this).apply { addView(root, ViewGroup.LayoutParams(-1, -2)) })
+        consumePairingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumePairingIntent(intent)
+    }
+
+    private fun consumePairingIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "jbrpe" || data.host != "enroll") return
+        val serverUrl = data.getQueryParameter("server").orEmpty().trim().trimEnd('/')
+        val invitation = data.getQueryParameter("token").orEmpty().trim()
+        if (!serverUrl.startsWith("https://") || invitation.isBlank()) {
+            show("Pairing link is invalid. Use a fresh invitation from JB RPE.")
+            return
+        }
+        server.setText(serverUrl)
+        enrollment.setText(invitation)
+        show("One-time pairing link loaded. Confirm the server, then tap Enroll this device.")
     }
 
     private fun base(): String = server.text.toString().trim().trimEnd('/').also {
