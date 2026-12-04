@@ -47,7 +47,7 @@ All routes require `Authorization: Bearer <JB_RPE_VAULT_TOKEN>`.
 - `GET /api/vault/records?q=staging` — list searchable metadata only.
 - `GET /api/vault/records/:id` — explicitly decrypt and reveal one record; writes an audit event.
 - `DELETE /api/vault/records/:id` — delete one record and log the deletion.
-- `GET /api/vault/audit` — list recent vault audit entries.
+- `GET /api/vault/audit` — list recent vault audit entries.\n- `GET /api/vault/audit/verify` — validate the keyed HMAC chain for retained entries.
 - `GET /api/vault/audit/verify` — verify the keyed HMAC audit chain.
 
 The server limits the in-memory working set to 2,000 vault records and 2,000 audit entries. The audit chain carries a rolling anchor when old entries are trimmed. The integrity check detects modifications to retained entries without the vault key; it is not an external immutable backup and cannot protect against compromise of the application and vault key together.
