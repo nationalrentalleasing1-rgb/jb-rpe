@@ -9,6 +9,7 @@ function createOtpLab(opts = {}) {
   state.audit ||= [];
   state.auditAnchor ||= '0'.repeat(64);
   state.rate ||= [];
+  state.telegramUpdates ||= [];
   const adminToken = String(opts.adminToken || '');
   const vaultKey = String(opts.vaultKey || '');
   const secret = crypto.createHash('sha256').update(vaultKey || 'JB_RPE_OTP_LAB_DISABLED').digest();
@@ -113,23 +114,38 @@ function createOtpLab(opts = {}) {
     return { valid: true, entriesChecked: state.audit.length, headHash: state.audit[0]?.hash || state.auditAnchor };
   }
   async function telegramReply(chatId, text) {
-    if (!opts.telegramBotToken || !opts.telegramChatId || String(chatId) !== String(opts.telegramChatId)) return;
+    if (!opts.telegramBotToken || !opts.telegramChatId || String(chatId) !== String(opts.telegramChatId)) return false;
     try {
-      await fetch('https://api.telegram.org/bot' + opts.telegramBotToken + '/sendMessage', {
+      const response = await fetch('https://api.telegram.org/bot' + opts.telegramBotToken + '/sendMessage', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ chat_id: opts.telegramChatId, text: String(text).slice(0, 3500), disable_web_page_preview: true })
       });
-    } catch { /* Telegram notification failure is reported through the API's own status, not hidden as success. */ }
+      const result = await response.json().catch(() => ({}));
+      return response.ok && result.ok === true;
+    } catch { return false; }
   }
   async function handleTelegram(req, res) {
     if (!vaultKey) { send(res, 503, { error: 'OTP Lab unavailable: configure JB_RPE_VAULT_KEY' }); return true; }
-    if (!opts.telegramWebhookSecret || !opts.telegramChatId || !equal(req.headers['x-telegram-bot-api-secret-token'], opts.telegramWebhookSecret)) {
+    if (!opts.telegramBotToken || !opts.telegramWebhookSecret || !opts.telegramChatId) {
+      send(res, 503, { error: 'Telegram bot token, webhook secret, and allowlisted chat ID must all be configured' }); return true;
+    }
+    if (!equal(req.headers['x-telegram-bot-api-secret-token'], opts.telegramWebhookSecret)) {
       send(res, 401, { error: 'Telegram webhook authentication failed' }); return true;
     }
     const update = await readBody(req);
     const message = update.message;
     if (!message?.chat?.id || String(message.chat.id) !== String(opts.telegramChatId)) {
       send(res, 200, { ok: true, ignored: true }); return true;
+    }
+    const updateId = Number.isSafeInteger(update.update_id) ? update.update_id : null;
+    const cached = updateId === null ? null : state.telegramUpdates.find(x => x.updateId === updateId);
+    if (cached) {
+      const sent = await telegramReply(message.chat.id, cached.reply);
+      cached.replySent = sent;
+      cached.lastAttemptAt = new Date().toISOString();
+      await save();
+      send(res, sent ? 200 : 502, sent ? { ok: true, duplicate: true, replySent: true } : { error: 'Telegram reply failed; retry the webhook delivery' });
+      return true;
     }
     const text = clean(message.text, 500);
     const parts = text.split(/\s+/);
@@ -148,8 +164,14 @@ function createOtpLab(opts = {}) {
     } else if (parts[0] === '/otp' && parts[1] === 'status') {
       reply = 'OTP lab: synthetic-only; sessions=' + state.sessions.length + '; audit=' + verifyAudit().valid;
     }
-    await telegramReply(message.chat.id, reply);
-    send(res, 200, { ok: true, processed: true });
+    if (updateId !== null) {
+      state.telegramUpdates.unshift({ updateId, reply, replySent: false, createdAt: new Date().toISOString() });
+      if (state.telegramUpdates.length > 1000) state.telegramUpdates.length = 1000;
+      await save();
+    }
+    const sent = await telegramReply(message.chat.id, reply);
+    if (updateId !== null) { state.telegramUpdates[0].replySent = sent; state.telegramUpdates[0].lastAttemptAt = new Date().toISOString(); await save(); }
+    send(res, sent ? 200 : 502, sent ? { ok: true, processed: true, replySent: true } : { error: 'Telegram reply failed; retry the webhook delivery' });
     return true;
   }
   async function handle(req, res, url) {
