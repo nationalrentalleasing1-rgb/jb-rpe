@@ -78,22 +78,20 @@ Required flow:
 - For an app's own OTP flow, prefer SMS Retriever or SMS User Consent APIs. The Android companion now has an owner-started SMS User Consent flow that requires an expected sender, displays Google's system consent prompt, extracts a 4–8 digit code only after the owner accepts, displays the code locally, and never sends or stores the code. It reports only permission states and consent outcome to the authenticated JB RPE event API. No READ_SMS/RECEIVE_SMS permission is declared. Do not request broad SMS access as a general-purpose inbox collector.
 - OEM battery-management policies may delay background heartbeats; report this as a device capability/health condition, not as a bypass target.
 
-## Proposed API contract (not implemented)
+## Implemented and proposed API contract
 
-These routes are proposals and must not be treated as live endpoints until code and tests are merged:
-- POST /api/mobile/enroll-invitations — create short-lived invitation (admin).
-- POST /api/mobile/enroll — redeem invitation after local owner confirmation.
-- POST /api/mobile/:deviceId/heartbeat — device credential; capability and permission summary only.
-- GET /api/mobile/devices — admin inventory, with secrets excluded.
-- POST /api/mobile/:deviceId/sessions — request a scoped operation/media session.
-- POST /api/mobile/sessions/:sessionId/consent — device confirms/denies locally.
-- POST /api/mobile/sessions/:sessionId/events — device reports start/pause/stop/expiry.
-- DELETE /api/mobile/:deviceId — revoke device and cancel pending sessions.
-- POST /api/phone-number/verifications — start owner-authorized provider verification.
-- POST /api/phone-number/verifications/:id/confirm — owner submits code to provider verification API.
-- DELETE /api/phone-number/links/:id — unlink and delete encrypted number data.
+Implemented using the existing agent API:
+- POST /api/agents/enrollment-invitations — admin-authenticated, short-lived, single-use invitation. Only a SHA-256 hash is persisted; the secret is returned once inside a jbrpe:// enrollment link.
+- POST /api/agents/enroll — redeems a valid one-time invitation after the owner opens the link and taps Enroll in the companion. The legacy JB_RPE_ENROLLMENT_TOKEN remains supported for manual enrollment.
+- POST /api/agents/heartbeat — device credential; basic health metrics only.
+- GET /api/agents — admin inventory, with device credential hashes excluded.
+- DELETE /api/agents/:deviceId — admin revocation.
+- POST /api/events — authenticated agent event; the companion sends only permission states and OTP-consent outcome.
 
-All routes require TLS, rate limits, CSRF protections where cookie auth is used, strict request schemas, replay protection, audit events, and per-device authorization. Never return a device credential after enrollment.
+Still proposed and not implemented:
+- Scoped remote session APIs, device-side consent/event lifecycle, phone-number provider verification, and encrypted phone-number unlink/delete flows.
+
+All implemented routes require bearer authentication. Invitation tokens are one-use and time-limited. Device credentials are returned only once and stored in Android Keystore or iOS Keychain. Never return a device credential after enrollment.
 
 ## Required test gates before claiming release
 
@@ -110,4 +108,4 @@ All routes require TLS, rate limits, CSRF protections where cookie auth is used,
 
 ## Current repository reality
 
-The repository includes native Android and iOS enrollment companions. The Android companion now includes an owner-initiated SMS User Consent OTP flow and reports a sanitized permission/consent event to the authenticated event API; raw SMS content and OTP values remain on-device. The existing OTP Lab remains synthetic-only. Native Android CI and physical-device testing are still required before release; the iOS companion does not provide SMS access.
+The repository includes native Android and iOS enrollment companions. The Android companion supports dashboard-generated, one-time pairing links, foreground enrollment/heartbeat, and an owner-initiated SMS User Consent OTP flow. It reports a sanitized permission/consent event to the authenticated event API; raw SMS content and OTP values remain on-device. The existing OTP Lab remains synthetic-only. Native CI must pass and physical-device pairing/OTP consent must be tested before claiming a verified release; the iOS companion does not provide SMS access.
