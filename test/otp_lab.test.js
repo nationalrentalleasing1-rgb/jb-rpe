@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createApp}=require('../server');
 async function fixture(t,opts={}) {
-  const app=createApp({apiToken:'otp-admin-test-token-0123456789abcdef',enrollmentToken:'enroll-test',...opts});
+  const app=createApp({apiToken:'otp-admin-test-token-0123456789abcdef',enrollmentToken:'enroll-test',vaultKey:'otp-lab-test-vault-key-32-bytes-minimum',...opts});
   await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
   t.after(()=>new Promise(resolve=>app.close(resolve)));
   const base='http://127.0.0.1:'+app.address().port;
