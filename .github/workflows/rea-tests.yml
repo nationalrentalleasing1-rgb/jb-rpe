@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [rea-ai-security-integration]
+    branches: [main, rea-ai-security-integration]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -11,5 +11,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+      - run: npm ci
       - run: npm test
