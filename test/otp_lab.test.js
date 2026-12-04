@@ -122,7 +122,7 @@ test('Telegram commands create and reveal only synthetic OTPs with update dedupl
   assert.equal(labState.sessions.length,1);
   const inboxResponse=await sendUpdate({update_id:101,message:{chat:{id:12345},text:'/otp inbox '+sessionId}});
   assert.equal(inboxResponse.status,200);
-  const code=(sent[2].text.match(/code: (\\d{6})/)||[])[1];
+  const code=(sent[2].text.match(/code: (\d{6})/)||[])[1];
   assert.ok(code);
   const verifyResponse=await sendUpdate({update_id:102,message:{chat:{id:12345},text:'/otp verify '+sessionId+' '+code}});
   assert.equal(verifyResponse.status,200);
