@@ -75,7 +75,7 @@ Required flow:
 - Use runtime RECORD_AUDIO permission and a clearly disclosed foreground service with the required microphone service type/notification on supported Android versions.
 - Background microphone access is subject to OS restrictions; start capture from a user-visible activity/session and comply with current target-SDK rules.
 - Use Android Keystore for credentials.
-- For an app's own OTP flow, prefer SMS Retriever or SMS User Consent APIs. Do not request broad READ_SMS/RECEIVE_SMS access as a general-purpose inbox collector.
+- For an app's own OTP flow, prefer SMS Retriever or SMS User Consent APIs. The Android companion now has an owner-started SMS User Consent flow that requires an expected sender, displays Google's system consent prompt, extracts a 4–8 digit code only after the owner accepts, displays the code locally, and never sends or stores the code. It reports only permission states and consent outcome to the authenticated JB RPE event API. No READ_SMS/RECEIVE_SMS permission is declared. Do not request broad SMS access as a general-purpose inbox collector.
 - OEM battery-management policies may delay background heartbeats; report this as a device capability/health condition, not as a bypass target.
 
 ## Proposed API contract (not implemented)
@@ -110,4 +110,4 @@ All routes require TLS, rate limits, CSRF protections where cookie auth is used,
 
 ## Current repository reality
 
-The current README describes a visible Node.js PC agent and a browser dashboard that can be opened on phones. The existing OTP Lab is synthetic-only. This specification does not add native mobile code or new API routes. Those require separate implementation work, platform build pipelines, device testing, and user-side installation/pairing.
+The repository includes native Android and iOS enrollment companions. The Android companion now includes an owner-initiated SMS User Consent OTP flow and reports a sanitized permission/consent event to the authenticated event API; raw SMS content and OTP values remain on-device. The existing OTP Lab remains synthetic-only. Native Android CI and physical-device testing are still required before release; the iOS companion does not provide SMS access.
