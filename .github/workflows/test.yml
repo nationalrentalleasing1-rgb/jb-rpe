@@ -1,7 +1,7 @@
 name: JB RPE tests
 on:
   push:
-    branches: [main, rea-ceo-vault, rea-secure-vault]
+    branches: [main, rea-ceo-vault, rea-secure-vault, 'feature/**']
   pull_request:
     branches: [main, rea-ceo-vault]
 jobs:

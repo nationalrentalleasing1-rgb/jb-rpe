@@ -19,6 +19,7 @@ JB RPE is a portable, self-hostable control plane for devices you own or are exp
 - Service start/stop/restart only for exact locally allowlisted service names and with explicit approval.
 - PostgreSQL JSONB snapshot persistence.
 - Confirmed endpoint security-finding ingestion into the encrypted CEO Vault with evidence redaction and audit logging.
+- Synthetic OTP Lab: local simulated SMS inbox, encrypted test-message capture, OTP expiry, replay rejection, bounded attempt lockout, HMAC audit verification, and a single-operator Telegram command interface. It does not access carrier SMS or third-party messages.
 - CEO Vault: encrypted PostgreSQL-persisted lab records, separate vault bearer token, metadata-only search, explicit audited reveal, deletion, ciphertext-only backup/restore, and keyed HMAC audit-chain verification. Also includes redacted local secret scanning, synthetic ATO risk simulation, authentication posture audit, and remote-access threat telemetry checks.
 
 ## Deploy on Render + Neon
@@ -29,6 +30,8 @@ JB RPE is a portable, self-hostable control plane for devices you own or are exp
 4. Configure separate private secrets JB_RPE_VAULT_TOKEN and JB_RPE_VAULT_KEY as described in docs/SECURE_VAULT_OPERATIONS.md. The vault remains locked until both are configured.
 5. Verify GET /healthz and GET /api/status; status should report PostgreSQL storage.
 6. Keep the admin, enrollment, and vault tokens and the vault encryption key private. The enrollment token is used only to enroll new endpoints.
+
+Optional Telegram settings: JB_RPE_TELEGRAM_BOT_TOKEN, JB_RPE_TELEGRAM_CHAT_ID, and JB_RPE_TELEGRAM_WEBHOOK_SECRET enable the single-operator synthetic OTP lab bot. See docs/OTP_LAB.md.
 
 The server creates public.jb_rpe_state if it does not exist. The application role needs USAGE on schema public and SELECT/INSERT/UPDATE/DELETE on that table.
 
@@ -74,7 +77,7 @@ The agent enrolls once, stores its device token under ~/.jb-rpe/agent.json, send
 - GET /api/agents/jobs/next, POST /api/agents/jobs/:jobId/result — device token
 - POST /api/events — admin or device token; GET /api/events — admin token
 
-See docs/LAB_REMOTE_OPERATIONS.md, docs/CEO_VAULT.md, docs/SECURE_VAULT_OPERATIONS.md, docs/POSTGRESQL_STORAGE.md, and docs/OWASP_ZAP_INTEGRATION.md for the authorized ZAP report submission workflow.
+See docs/OTP_LAB.md, docs/LAB_REMOTE_OPERATIONS.md, docs/CEO_VAULT.md, docs/SECURE_VAULT_OPERATIONS.md, docs/POSTGRESQL_STORAGE.md, and docs/OWASP_ZAP_INTEGRATION.md for the authorized ZAP report submission workflow.
 
 ## Security boundaries
 
