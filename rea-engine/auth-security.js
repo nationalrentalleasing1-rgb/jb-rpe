@@ -77,7 +77,7 @@ function createLab(options={}) {
     if(!check.valid){c.attempts++;if(c.attempts>=attemptsMax)c.locked=true;return {accepted:false,reason:c.locked?'locked':'invalid_code',attemptsRemaining:Math.max(0,attemptsMax-c.attempts)};}
     const prior=usedSteps.get(c.id);
     if(prior===check.matchedStep)return {accepted:false,reason:'replay_detected'};
-    usedSteps.set(c.id,check.matchedStep);challenges.delete(c.id);
+    usedSteps.set(c.id,check.matchedStep);
     return {accepted:true,reason:'valid',verifiedAt:new Date(now).toISOString(),replayProtection:'challenge consumed; subsequent verification rejected'};
   }
   return {start,verify};
