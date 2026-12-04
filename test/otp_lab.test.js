@@ -52,8 +52,10 @@ test('OTP attempt limit locks the session',async t=>{
   const {call}=await fixture(t);
   const created=await call('/api/otp-lab/sessions',undefined,'POST',{label:'owned-app-bruteforce',maxAttempts:2});
   const id=created.body.session.id;
-  assert.equal((await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:'000000'})).status,401);
-  const locked=await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:'000000'});
+  const inbox=await call('/api/otp-lab/sessions/'+id+'/inbox');
+  const wrongCode=inbox.body.code==='000000'?'000001':'000000';
+  assert.equal((await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:wrongCode})).status,401);
+  const locked=await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:wrongCode});
   assert.equal(locked.status,429);
   assert.equal(locked.body.sessionStatus,'locked');
 });
@@ -83,4 +85,14 @@ test('Telegram webhook authenticates the configured operator and ignores other c
   const other=await fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':'test-webhook-secret'},body:JSON.stringify({message:{chat:{id:999},text:'/otp status'}})});
   assert.equal(other.status,200);
   assert.equal((await other.json()).ignored,true);
+});
+
+test('expired OTP is rejected and marked expired',async t=>{
+  const state={sessions:[],audit:[],auditAnchor:'0'.repeat(64),rate:[]};
+  const {call}=await fixture(t,{initialState:{otpLab:state}});
+  const created=await call('/api/otp-lab/sessions',undefined,'POST',{label:'expiry-test'});
+  state.sessions[0].expiresAt=new Date(Date.now()-1000).toISOString();
+  const result=await call('/api/otp-lab/sessions/'+created.body.session.id+'/verify',undefined,'POST',{code:'123456'});
+  assert.equal(result.status,410);
+  assert.equal(result.body.sessionStatus,'expired');
 });
