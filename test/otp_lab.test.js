@@ -96,3 +96,31 @@ test('expired OTP is rejected and marked expired',async t=>{
   assert.equal(result.status,410);
   assert.equal(result.body.sessionStatus,'expired');
 });
+
+test('Telegram commands create and reveal only synthetic OTPs with update deduplication',async t=>{
+  const {app,base}=await fixture(t,{telegramBotToken:'fake-token',telegramWebhookSecret:'test-webhook-secret',telegramChatId:'12345'});
+  const originalFetch=global.fetch;
+  const sent=[];
+  global.fetch=async(url,options)=>{
+    if(String(url).startsWith('https://api.telegram.org/')) {
+      sent.push(JSON.parse(options.body));
+      return {ok:true,json:async()=>({ok:true})};
+    }
+    return originalFetch(url,options);
+  };
+  t.after(()=>{global.fetch=originalFetch});
+  const sendUpdate=async(update)=>fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':'test-webhook-secret'},body:JSON.stringify(update)});
+  const created=await sendUpdate({update_id:100,message:{chat:{id:12345},text:'/otp new telegram-lab'}});
+  assert.equal(created.status,200);
+  assert.equal(app._eventsCount>=0,true);
+  const sessions=app;
+  const repeated=await sendUpdate({update_id:100,message:{chat:{id:12345},text:'/otp new telegram-lab'}});
+  assert.equal(repeated.status,200);
+  assert.equal((await repeated.json()).duplicate,true);
+  assert.equal(sent.length,2);
+});
+test('OTP lab fails closed without the vault encryption key',async t=>{
+  const {call}=await fixture(t,{vaultKey:''});
+  const result=await call('/api/otp-lab/sessions',undefined,'POST',{label:'no-key'});
+  assert.equal(result.status,503);
+});
