@@ -30,7 +30,7 @@ Set the Telegram webhook URL to https://YOUR-HOST/api/telegram/webhook and confi
 - /otp verify <session-id> <six-digit-code>
 - /otp status
 
-The Telegram integration is disabled until the webhook secret and chat ID are present. Outbound replies additionally require the bot token. Never put the bot token or webhook secret in source control or chat. Telegram is an operator interface; it does not make the synthetic test code a real SMS.
+The Telegram integration is disabled until all three settings are present. Webhook updates are deduplicated by Telegram update ID, and send failures return an error so Telegram can retry without creating duplicate lab sessions. Never put the bot token or webhook secret in source control or chat. Telegram is an operator interface; it does not make the synthetic test code a real SMS.
 
 ## Scope and next integration
 
