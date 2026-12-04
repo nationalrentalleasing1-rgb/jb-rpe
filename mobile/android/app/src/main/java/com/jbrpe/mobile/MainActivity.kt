@@ -154,16 +154,23 @@ class MainActivity : Activity() {
         val serverUrl = try { base() } catch (_: Exception) { return }
         io.execute {
             try {
-                val metrics = JSONObject()
+                val permissions = permissionSnapshot()
+                val heartbeatMetrics = JSONObject()
                     .put("hostname", Build.MODEL)
                     .put("platform", "android " + Build.VERSION.RELEASE)
                     .put("arch", Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
                     .put("uptimeSeconds", android.os.SystemClock.elapsedRealtime() / 1000)
                     .put("totalMemoryBytes", Runtime.getRuntime().maxMemory())
                     .put("freeMemoryBytes", Runtime.getRuntime().freeMemory())
-                    .put("permissions", permissionSnapshot())
-                    .put("otpConsentStatus", otpConsentStatus)
-                request(serverUrl, "/api/agents/heartbeat", "POST", token, JSONObject().put("agentId", id).put("metrics", metrics))
+                request(serverUrl, "/api/agents/heartbeat", "POST", token, JSONObject().put("agentId", id).put("metrics", heartbeatMetrics))
+                request(serverUrl, "/api/events", "POST", token, JSONObject()
+                    .put("type", "test")
+                    .put("severity", "info")
+                    .put("message", "Android companion permission and OTP-consent status updated")
+                    .put("metadata", JSONObject()
+                        .put("platform", "android")
+                        .put("permissions", permissions)
+                        .put("otpConsentStatus", otpConsentStatus)))
             } catch (e: Exception) { runOnUiThread { show("Permission/OTP status report failed: ${e.message}") } }
         }
     }
@@ -176,7 +183,7 @@ class MainActivity : Activity() {
             if (!smsReceiverRegistered) {
                 val filter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
                 if (Build.VERSION.SDK_INT >= 33) registerReceiver(smsConsentReceiver, filter, Context.RECEIVER_EXPORTED)
-                else @Suppress("DEPRECATION") registerReceiver(smsConsentReceiver, filter)
+                else {\n                    @Suppress("DEPRECATION")\n                    registerReceiver(smsConsentReceiver, filter)\n                }
                 smsReceiverRegistered = true
             }
             otpConsentStatus = "waiting_for_sms"
