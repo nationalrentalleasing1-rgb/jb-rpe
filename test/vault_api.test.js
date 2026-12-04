@@ -38,6 +38,9 @@ test('vault encrypts before persistence, lists metadata, reveals only on request
   assert.equal(revealed.body.content.password,secret);
   assert.equal(getSaved().vaultAudit[0].action,'record_revealed');
   assert.equal(getSaved().vaultAudit[1].action,'record_created');
+  const integrity=await call('/api/vault/audit/verify','vault-test');
+  assert.equal(integrity.body.valid,true);
+  assert.equal(integrity.body.entriesChecked,2);
 });
 
 test('vault records deletion in audit',async t=>{
