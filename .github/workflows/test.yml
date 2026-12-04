@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, rea-ceo-vault, rea-secure-vault]
   pull_request:
-    branches: [main, rea-job-reliability]
+    branches: [main, rea-ceo-vault, rea-job-reliability, rea-recovery-vault-integration]
 jobs:
   test:
     runs-on: ubuntu-latest
