@@ -79,7 +79,7 @@ test('OTP audit chain verifies and listing never returns code material',async t=
   assert.ok(audit.body.entriesChecked>=1);
 });
 test('Telegram webhook authenticates the configured operator and ignores other chats',async t=>{
-  const {base}=await fixture(t,{telegramWebhookSecret:'test-webhook-secret',telegramChatId:'12345'});
+  const {base}=await fixture(t,{telegramBotToken:'not-used-for-unapproved-chat',telegramWebhookSecret:'test-webhook-secret',telegramChatId:'12345'});
   const missing=await fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{chat:{id:12345},text:'/otp status'}})});
   assert.equal(missing.status,401);
   const other=await fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':'test-webhook-secret'},body:JSON.stringify({message:{chat:{id:999},text:'/otp status'}})});
