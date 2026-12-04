@@ -24,7 +24,7 @@ JB RPE is a portable, self-hostable control plane for devices you own or are exp
 
 1. Configure PostgreSQL and set the DATABASE_URL secret on the Render service. Use a Neon connection string for the jb_rpe_app role, database neondb, and keep SSL enabled.
 2. The Render Blueprint generates JB_RPE_API_TOKEN and JB_RPE_ENROLLMENT_TOKEN as separate secrets.
-3. Deploy the rea-secure-vault branch. The server refuses to start without DATABASE_URL.
+3. After merging PR #12, deploy the rea-ceo-vault branch. The server refuses to start without DATABASE_URL.
 4. Configure separate private secrets JB_RPE_VAULT_TOKEN and JB_RPE_VAULT_KEY as described in docs/SECURE_VAULT_OPERATIONS.md. The vault remains locked until both are configured.
 5. Verify GET /healthz and GET /api/status; status should report PostgreSQL storage.
 6. Keep the admin, enrollment, and vault tokens and the vault encryption key private. The enrollment token is used only to enroll new endpoints.
