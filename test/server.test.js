@@ -25,3 +25,39 @@ test('confirmed endpoint findings are encrypted in the vault and audited',async 
 test('finding ingestion fails closed when vault is not configured',async t=>{const call=await fixture(t);const e=await call('/api/agents/enroll','enroll-test','POST',{name:'no-vault',platform:'linux'});const r=await call('/api/agents/'+e.body.agentId+'/findings',e.body.agentToken,'POST',{title:'x'});assert.equal(r.status,503)});
 
 test('PostgreSQL-backed store persists state and restores it after server recreation',async t=>{let saved=null;const store={save:async state=>{saved=JSON.parse(JSON.stringify(state))}};const first=createApp({apiToken:'admin-test',enrollmentToken:'enroll-test',store});await new Promise(r=>first.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+first.address().port;const enroll=await fetch(base+'/api/agents/enroll',{method:'POST',headers:{authorization:'Bearer enroll-test','content-type':'application/json'},body:JSON.stringify({name:'persistent-lab',platform:'linux'})});const enrolled=await enroll.json();assert.equal(enroll.status,201);await new Promise((resolve,reject)=>first.close(e=>e?reject(e):resolve()));assert.ok(saved);const restored=createApp({apiToken:'admin-test',enrollmentToken:'enroll-test',store,initialState:saved});await new Promise(r=>restored.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>restored.close(r)));const base2='http://127.0.0.1:'+restored.address().port;const list=await fetch(base2+'/api/agents',{headers:{authorization:'Bearer admin-test'}});const data=await list.json();assert.equal(data.agents.length,1);assert.equal(data.agents[0].name,'persistent-lab');const status=await fetch(base2+'/api/status');assert.equal((await status.json()).storage,'postgresql');const heartbeat=await fetch(base2+'/api/agents/heartbeat',{method:'POST',headers:{authorization:'Bearer '+enrolled.agentToken,'content-type':'application/json'},body:JSON.stringify({agentId:enrolled.agentId,metrics:{hostname:'persisted-host'}})});assert.equal(heartbeat.status,200);assert.ok(saved.agents[0][1].lastSeen)});
+
+
+test('owner-issued enrollment invitations expire and can be redeemed only once',async t=>{
+ const call=await fixture(t);
+ assert.equal((await call('/api/agents/enrollment-invitations','wrong','POST',{ttlSeconds:900})).status,401);
+ const invitation=await call('/api/agents/enrollment-invitations','admin-test','POST',{ttlSeconds:900});
+ assert.equal(invitation.status,201);
+ assert.equal(invitation.body.ttlSeconds,900);
+ assert.ok(invitation.body.enrollmentUrl.startsWith('jbrpe://enroll?'));
+ const secret=new URL(invitation.body.enrollmentUrl).searchParams.get('token');
+ assert.ok(secret);
+ const enrolled=await call('/api/agents/enroll',secret,'POST',{name:'paired-android',platform:'android',agentVersion:'1.0.0'});
+ assert.equal(enrolled.status,201);
+ assert.equal(enrolled.body.enrolled,true);
+ assert.equal((await call('/api/agents/enroll',secret,'POST',{name:'replay',platform:'android'})).status,401);
+});
+
+test('enrollment invitations survive state persistence and cannot be replayed after restart',async t=>{
+ let saved=null;
+ const store={save:async state=>{saved=JSON.parse(JSON.stringify(state))}};
+ const app=createApp({apiToken:'admin-test',store});
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+app.address().port;
+ const create=await fetch(base+'/api/agents/enrollment-invitations',{method:'POST',headers:{authorization:'Bearer admin-test','content-type':'application/json'},body:JSON.stringify({ttlSeconds:900})});
+ const invite=await create.json();
+ assert.equal(create.status,201);
+ const secret=new URL(invite.enrollmentUrl).searchParams.get('token');
+ const first=await fetch(base+'/api/agents/enroll',{method:'POST',headers:{authorization:'Bearer '+secret,'content-type':'application/json'},body:JSON.stringify({name:'persistent-android',platform:'android'})});
+ assert.equal(first.status,201);
+ await new Promise((resolve,reject)=>app.close(e=>e?reject(e):resolve()));
+ const restored=createApp({apiToken:'admin-test',store,initialState:saved});
+ await new Promise(r=>restored.listen(0,'127.0.0.1',r));
+ t.after(()=>new Promise(r=>restored.close(r)));
+ const replay=await fetch('http://127.0.0.1:'+restored.address().port+'/api/agents/enroll',{method:'POST',headers:{authorization:'Bearer '+secret,'content-type':'application/json'},body:JSON.stringify({name:'replay',platform:'android'})});
+ assert.equal(replay.status,401);
+});

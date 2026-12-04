@@ -1,0 +1,26 @@
+name: Mobile iOS build
+on:
+  pull_request:
+    paths:
+      - "mobile/ios/**"
+      - ".github/workflows/mobile-ios.yml"
+  push:
+    branches: [rea-ceo-vault]
+    paths:
+      - "mobile/ios/**"
+      - ".github/workflows/mobile-ios.yml"
+permissions:
+  contents: read
+jobs:
+  ios-simulator-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: mobile/ios
+        run: xcodegen generate --spec project.yml
+      - name: Build iOS simulator app
+        working-directory: mobile/ios
+        run: xcodebuild -project JBRPECompanion.xcodeproj -scheme JBRPECompanion -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
