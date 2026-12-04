@@ -74,4 +74,11 @@ test('vault backup exports ciphertext and restores only into an empty vault afte
   const revealed=await target.call('/api/vault/records/'+records.body.records[0].id,'vault-test');
   assert.equal(revealed.body.content.value,marker);
   assert.equal((await target.call('/api/vault/audit/verify','vault-test')).body.valid,true);
+  const overwrite=await target.call('/api/vault/restore','vault-test','POST',{...backup.body,confirmRestore:true});
+  assert.equal(overwrite.status,409);
+  const tamperedTarget=await fixture(t);
+  const tampered=JSON.parse(JSON.stringify(backup.body));
+  tampered.records[0].envelope.data=Buffer.from('broken-ciphertext').toString('base64');
+  const rejected=await tamperedTarget.call('/api/vault/restore','vault-test','POST',{...tampered,confirmRestore:true});
+  assert.equal(rejected.status,400);
 });
