@@ -65,8 +65,8 @@ function createLab(options={}) {
   function prune(now=Date.now()) {
     for(const [id,c] of challenges) if(c.expiresAt<now || c.consumed) challenges.delete(id);
   }
-  function start(label='local-test-account') {
-    const now=Date.now();prune(now);
+  function start(label='local-test-account',now=Date.now()) {
+    prune(now);
     if(challenges.size>=maxActive) throw new Error('Lab challenge capacity reached; wait for existing challenges to expire');
     const secret=base32Encode(crypto.randomBytes(20)),id=crypto.randomUUID();
     const challenge={id,label:String(label).slice(0,80),secret,createdAt:now,expiresAt:now+ttlMs,attempts:0,locked:false,consumed:false};
