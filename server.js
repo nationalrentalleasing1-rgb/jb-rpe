@@ -47,14 +47,14 @@ function createApp(opts={}) {
     return send(res,200,{records:records.map(({envelope,...r})=>({...r,encrypted:true})),total:records.length});
    }
    if(req.method==='GET'&&u.pathname==='/api/vault/audit/verify'){let expected=vaultAuditAnchorHash,valid=true;for(const entry of [...vaultAudit].reverse()){const {hash,...base}=entry;if(entry.previousHash!==expected){valid=false;break}const calculated=crypto.createHmac('sha256',vaultKey).update(entry.previousHash+JSON.stringify(base)).digest('hex');if(calculated!==hash){valid=false;break}expected=hash}return send(res,200,{valid,entriesChecked:vaultAudit.length,headHash:vaultAudit[0]?.hash||vaultAuditAnchorHash})}\n   if(req.method==='GET'&&u.pathname==='/api/vault/audit')return send(res,200,{entries:vaultAudit});
-   const revealMatch=u.pathname.match(/^\\/api\\/vault\\/records\\/([a-f0-9-]+)$/);
+   const revealMatch=u.pathname.match(/^\/api\/vault\/records\/([a-f0-9-]+)$/);
    if(req.method==='GET'&&revealMatch){
     const record=vaultRecords.find(r=>r.id===revealMatch[1]);if(!record)return send(res,404,{error:'Vault record not found'});
     let opened;try{opened=openVault(record.envelope,vaultKey)}catch{return send(res,500,{error:'Vault authentication failed; record was not revealed'})}
     vaultAuditAdd('record_revealed',record.id,{type:record.type});await persist();
     const {envelope,...safe}=record;return send(res,200,{record:safe,content:opened.content,metadata:opened.metadata});
    }
-   const deleteMatch=u.pathname.match(/^\\/api\\/vault\\/records\\/([a-f0-9-]+)$/);
+   const deleteMatch=u.pathname.match(/^\/api\/vault\/records\/([a-f0-9-]+)$/);
    if(req.method==='DELETE'&&deleteMatch){
     const index=vaultRecords.findIndex(r=>r.id===deleteMatch[1]);if(index<0)return send(res,404,{error:'Vault record not found'});
     const [removed]=vaultRecords.splice(index,1);vaultAuditAdd('record_deleted',removed.id,{type:removed.type});await persist();return send(res,200,{deleted:true,id:removed.id});
