@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "description": "Selected defensive integrations and evaluation references from the user-provided 83-link collection. Catalog entries are not proof of installation or runtime activation.",
+  "resources": [
+    {
+      "id": "garak",
+      "name": "garak",
+      "category": "scanner",
+      "type": "repository",
+      "url": "https://github.com/NVIDIA/garak",
+      "integration": "optional-cli",
+      "status": "catalogued"
+    },
+    {
+      "id": "pyrit",
+      "name": "PyRIT",
+      "category": "red-team-evaluation",
+      "type": "repository",
+      "url": "https://github.com/Azure/PyRIT",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "promptfoo",
+      "name": "promptfoo",
+      "category": "evaluation",
+      "type": "repository",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "integration": "optional-cli",
+      "status": "catalogued"
+    },
+    {
+      "id": "llm-guard",
+      "name": "LLM Guard",
+      "category": "defense",
+      "type": "repository",
+      "url": "https://github.com/protectai/llm-guard",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "llama-firewall",
+      "name": "LlamaFirewall",
+      "category": "agent-defense",
+      "type": "repository",
+      "url": "https://github.com/meta-llama/PurpleLlama/tree/main/LlamaFirewall",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "purple-llama",
+      "name": "PurpleLlama / CyberSecEval",
+      "category": "benchmark",
+      "type": "repository",
+      "url": "https://github.com/meta-llama/PurpleLlama",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "inspect-ai",
+      "name": "Inspect AI",
+      "category": "evaluation",
+      "type": "repository",
+      "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "deepeval",
+      "name": "DeepEval",
+      "category": "evaluation",
+      "type": "repository",
+      "url": "https://github.com/confident-ai/deepeval",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "giskard",
+      "name": "Giskard",
+      "category": "scanner",
+      "type": "repository",
+      "url": "https://github.com/Giskard-AI/giskard",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "deepteam",
+      "name": "DeepTeam",
+      "category": "red-team-evaluation",
+      "type": "repository",
+      "url": "https://github.com/confident-ai/deepteam",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "vigil-llm",
+      "name": "Vigil LLM",
+      "category": "injection-detection",
+      "type": "repository",
+      "url": "https://github.com/deadbits/vigil-llm",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "ps-fuzz",
+      "name": "Prompt Fuzzer",
+      "category": "fuzz-testing",
+      "type": "repository",
+      "url": "https://github.com/prompt-security/ps-fuzz",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "spikee",
+      "name": "Spikee",
+      "category": "injection-testing",
+      "type": "repository",
+      "url": "https://github.com/WithSecureLabs/spikee",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "modelscan",
+      "name": "ModelScan",
+      "category": "model-supply-chain",
+      "type": "repository",
+      "url": "https://github.com/protectai/modelscan",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "nemo-guardrails",
+      "name": "NeMo Guardrails",
+      "category": "defense",
+      "type": "repository",
+      "url": "https://github.com/NVIDIA/NeMo-Guardrails",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "guardrails-ai",
+      "name": "Guardrails AI",
+      "category": "output-validation",
+      "type": "repository",
+      "url": "https://github.com/guardrails-ai/guardrails",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "jailbreakbench",
+      "name": "JailbreakBench",
+      "category": "benchmark",
+      "type": "repository",
+      "url": "https://github.com/JailbreakBench/jailbreakbench",
+      "integration": "optional-python",
+      "status": "catalogued"
+    },
+    {
+      "id": "strongreject",
+      "name": "StrongREJECT",
+      "category": "benchmark",
+      "type": "documentation",
+      "url": "https://strong-reject.readthedocs.io/",
+      "integration": "reference",
+      "status": "catalogued"
+    },
+    {
+      "id": "owasp-llm",
+      "name": "OWASP Top 10 for LLM Applications",
+      "category": "standard",
+      "type": "website",
+      "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+      "integration": "reference",
+      "status": "catalogued"
+    },
+    {
+      "id": "mitre-atlas",
+      "name": "MITRE ATLAS",
+      "category": "threat-framework",
+      "type": "website",
+      "url": "https://atlas.mitre.org/",
+      "integration": "reference",
+      "status": "catalogued"
+    },
+    {
+      "id": "gandalf",
+      "name": "Gandalf",
+      "category": "practice",
+      "type": "playground",
+      "url": "https://gandalf.lakera.ai/",
+      "integration": "human-practice-only",
+      "status": "catalogued"
+    },
+    {
+      "id": "tensor-trust",
+      "name": "Tensor Trust",
+      "category": "practice",
+      "type": "playground",
+      "url": "https://tensortrust.ai/",
+      "integration": "human-practice-only",
+      "status": "catalogued"
+    }
+  ]
+}
