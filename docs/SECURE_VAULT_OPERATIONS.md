@@ -35,7 +35,7 @@ Open the JB RPE dashboard and use the **CEO Secure Vault** panel:
 3. Select **Encrypt and save**.
 4. Search records by title or tag.
 5. Select **Reveal** only when you need to view the decrypted content. Every reveal is audited.
-6. Select **Lock vault** when finished.
+6. Select **Export encrypted backup** to download a ciphertext-only backup. Store it separately from the vault key.\n7. Use **Restore backup** only when the vault is empty; restore validates each encrypted record and the audit chain.\n8. Select **Lock vault** when finished.
 
 Titles and tags are not encrypted; never place passwords, API keys, OTP values, session cookies, or other secrets in those fields.
 
@@ -48,7 +48,7 @@ All routes require `Authorization: Bearer <JB_RPE_VAULT_TOKEN>`.
 - `GET /api/vault/records/:id` — explicitly decrypt and reveal one record; writes an audit event.
 - `DELETE /api/vault/records/:id` — delete one record and log the deletion.
 - `GET /api/vault/audit` — list recent vault audit entries.
-- `GET /api/vault/audit/verify` — verify the keyed HMAC audit chain.
+- `GET /api/vault/audit/verify` — verify the keyed HMAC audit chain.\n- `GET /api/vault/backup` — export ciphertext-only records, audit entries, and the rolling audit anchor.\n- `POST /api/vault/restore` — restore a validated backup into an empty vault only; body must include `confirmRestore: true`.
 
 The server limits the in-memory working set to 2,000 vault records and 2,000 audit entries. The audit chain carries a rolling anchor when old entries are trimmed. The integrity check detects modifications to retained entries without the vault key; it is not an external immutable backup and cannot protect against compromise of the application and vault key together.
 
@@ -56,7 +56,7 @@ The server limits the in-memory working set to 2,000 vault records and 2,000 aud
 
 Vault records and audit entries are included in the existing PostgreSQL JSONB snapshot. They survive process restarts when PostgreSQL persistence is configured and healthy. The current storage layer is a single-instance, low-volume snapshot design; do not horizontally scale this service until storage is migrated to transactional per-record tables with concurrency-safe updates.
 
-Back up the PostgreSQL database and the vault key separately. Test restoration periodically. Database backups without the correct vault key are not sufficient to recover encrypted contents. Use TLS for all remote access. Keep the vault token and key in Render's secret environment configuration, never in browser local storage; the dashboard keeps the vault token in session storage for the current tab only.
+Use the dashboard's ciphertext-only backup export for portable vault backups, or back up the PostgreSQL database; always back up the vault key separately. Test restoration periodically. Database backups without the correct vault key are not sufficient to recover encrypted contents. Use TLS for all remote access. Keep the vault token and key in Render's secret environment configuration, never in browser local storage; the dashboard keeps the vault token in session storage for the current tab only.
 
 ## Verification
 
