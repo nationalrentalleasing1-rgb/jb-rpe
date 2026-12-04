@@ -5,7 +5,7 @@ const MAX_EVENTS=500,MAX_VAULT_RECORDS=2000,MAX_VAULT_AUDIT=2000,severities=new 
 const clean=(v,n=120)=>String(v??'').split('').filter(ch=>{const c=ch.charCodeAt(0);return c>=32&&c!==127}).join('').slice(0,n);
 function equal(a,b){if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
 function token(req){const h=String(req.headers.authorization||'');return h.slice(0,7).toLowerCase()==='bearer '?h.slice(7).trim():''}
-function body(req){return new Promise((ok,no)=>{let s='';req.on('data',c=>{s+=c;if(Buffer.byteLength(s)>16384){no(Error('Request body too large'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch{no(Error('Invalid JSON'))}});req.on('error',no)})}
+function body(req,maxBytes=16384){return new Promise((ok,no)=>{let s='';req.on('data',c=>{s+=c;if(Buffer.byteLength(s)>maxBytes){no(Error('Request body too large'));req.destroy()}});req.on('end',()=>{try{ok(JSON.parse(s||'{}'))}catch{no(Error('Invalid JSON'))}});req.on('error',no)})}
 function createApp(opts={}) {
  const initial=opts.initialState||{};let vaultAuditAnchorHash=initial.vaultAuditAnchorHash||'0'.repeat(64);const vaultRecords=Array.isArray(initial.vaultRecords)?initial.vaultRecords:[];const vaultAudit=Array.isArray(initial.vaultAudit)?initial.vaultAudit:[];const agents=new Map(initial.agents||[]),events=Array.isArray(initial.events)?initial.events:[],jobs=new Map(initial.jobs||[]);const persist=async()=>{if(opts.store)await opts.store.save({agents:[...agents.entries()],events,jobs:[...jobs.entries()],vaultRecords,vaultAudit,vaultAuditAnchorHash})};
  const vaultToken=opts.vaultToken??process.env.JB_RPE_VAULT_TOKEN??'',vaultKey=opts.vaultKey??process.env.JB_RPE_VAULT_KEY??'';const admin=opts.apiToken??process.env.JB_RPE_API_TOKEN??'',enroll=opts.enrollmentToken??process.env.JB_RPE_ENROLLMENT_TOKEN??'';
@@ -47,6 +47,21 @@ function createApp(opts={}) {
     return send(res,200,{records:records.map(({envelope,...r})=>({...r,encrypted:true})),total:records.length});
    }
    if(req.method==='GET'&&u.pathname==='/api/vault/audit/verify'){let expected=vaultAuditAnchorHash,valid=true;for(const entry of [...vaultAudit].reverse()){const {hash,...base}=entry;if(entry.previousHash!==expected){valid=false;break}const calculated=crypto.createHmac('sha256',vaultKey).update(entry.previousHash+JSON.stringify(base)).digest('hex');if(calculated!==hash){valid=false;break}expected=hash}return send(res,200,{valid,entriesChecked:vaultAudit.length,headHash:vaultAudit[0]?.hash||vaultAuditAnchorHash})}
+   if(req.method==='GET'&&u.pathname==='/api/vault/backup')return send(res,200,{format:'jb-rpe-vault-backup',version:1,createdAt:new Date().toISOString(),auditAnchorHash:vaultAuditAnchorHash,records:vaultRecords,audit:vaultAudit});
+   if(req.method==='POST'&&u.pathname==='/api/vault/restore'){
+    if(vaultRecords.length)return send(res,409,{error:'Restore is allowed only into an empty vault; export the current vault before any replacement workflow'});
+    const b=await body(req,5_000_000);
+    if(b.confirmRestore!==true||b.format!=='jb-rpe-vault-backup'||b.version!==1||!Array.isArray(b.records)||!Array.isArray(b.audit)||typeof b.auditAnchorHash!=='string'||!/^[a-f0-9]{64}$/.test(b.auditAnchorHash))return send(res,400,{error:'A valid version-1 backup and confirmRestore:true are required'});
+    if(b.records.length>MAX_VAULT_RECORDS||b.audit.length>MAX_VAULT_AUDIT)return send(res,413,{error:'Backup exceeds vault retention limits'});
+    try{
+     for(const r of b.records){if(!r||typeof r.id!=='string'||typeof r.title!=='string'||!['credential','finding','evidence','assessment','rat-analysis','note'].includes(r.type)||!Array.isArray(r.tags)||!r.envelope)throw Error('Invalid record metadata');openVault(r.envelope,vaultKey)}
+     let expected=b.auditAnchorHash;
+     for(const entry of [...b.audit].reverse()){const {hash,...base}=entry;if(entry.previousHash!==expected)throw Error('Audit chain predecessor mismatch');const calculated=crypto.createHmac('sha256',vaultKey).update(entry.previousHash+JSON.stringify(base)).digest('hex');if(calculated!==hash)throw Error('Audit chain authentication failed');expected=hash}
+    }catch(e){return send(res,400,{error:'Backup validation failed: '+e.message})}
+    vaultRecords.push(...b.records);vaultAudit.push(...b.audit);vaultAuditAnchorHash=b.auditAnchorHash;
+    vaultAuditAdd('backup_restored',null,{recordCount:b.records.length});await persist();
+    return send(res,200,{restored:true,records:vaultRecords.length,auditEntries:vaultAudit.length});
+   }
    if(req.method==='GET'&&u.pathname==='/api/vault/audit')return send(res,200,{entries:vaultAudit});
    const revealMatch=u.pathname.match(/^\/api\/vault\/records\/([a-f0-9-]+)$/);
    if(req.method==='GET'&&revealMatch){
