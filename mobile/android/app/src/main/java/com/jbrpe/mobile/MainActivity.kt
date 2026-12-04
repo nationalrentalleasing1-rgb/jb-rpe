@@ -183,7 +183,10 @@ class MainActivity : Activity() {
             if (!smsReceiverRegistered) {
                 val filter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
                 if (Build.VERSION.SDK_INT >= 33) registerReceiver(smsConsentReceiver, filter, Context.RECEIVER_EXPORTED)
-                else {\n                    @Suppress("DEPRECATION")\n                    registerReceiver(smsConsentReceiver, filter)\n                }
+                else {
+                    @Suppress("DEPRECATION")
+                    registerReceiver(smsConsentReceiver, filter)
+                }
                 smsReceiverRegistered = true
             }
             otpConsentStatus = "waiting_for_sms"
