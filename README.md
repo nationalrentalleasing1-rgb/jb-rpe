@@ -71,3 +71,9 @@ This release uses in-memory storage; events and enrollment records reset when th
 
 ## Tests
 `npm test`
+
+## Persistent storage
+
+Set `DATABASE_URL` to a PostgreSQL connection string (Neon pooled URL is suitable for application traffic). On startup the server creates `public.jb_rpe_state` if needed, loads enrolled agents and events, and persists mutations. Agent tokens are stored only as SHA-256 hashes. Keep `DATABASE_URL`, `JB_RPE_API_TOKEN`, and `JB_RPE_ENROLLMENT_TOKEN` in the hosting provider's secret environment-variable store. If `DATABASE_URL` is omitted, local development uses in-memory storage and records reset on restart.
+
+The existing Neon `jb_rpe_state` row is reused, preserving the current `agents`, `events`, and `jobs` JSON fields.
