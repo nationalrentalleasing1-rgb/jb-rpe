@@ -14,7 +14,8 @@ This module is designed for a local test harness or an application you own and a
 
 All routes below require `Authorization: Bearer <JB_RPE_API_TOKEN>`.
 
-- `POST /api/rea/mfa/policy-audit` — accepts boolean control fields and returns missing controls with severity and remediation.
+- `POST /api/rea/mfa/policy-audit` — accepts boolean control fields, returns missing controls, and stores a summary when PostgreSQL is configured.
+- `GET /api/rea/mfa/audits` — returns the stored audit history; requires the administrator token.
 - `POST /api/rea/mfa/lab/start` — accepts optional `{"label":"test-account"}`, returns challenge ID, lab secret, code, and expiry.
 - `POST /api/rea/mfa/lab/verify` — accepts `{"challengeId":"...","code":"000000"}`, returns accepted/rejected result.
 
@@ -29,7 +30,7 @@ Set a field to `true` only when the control has been verified in the application
 - HOTP/TOTP use Node.js crypto and RFC-compatible HMAC-SHA1 dynamic truncation.
 - TOTP uses a 30-second step and six digits by default.
 - The lab has a five-minute challenge lifetime, five failed attempts by default, a bounded number of active challenges, and per-IP request throttling on lab endpoints. Successful verification consumes the complete challenge.
-- Challenge secrets and challenge state are process-local and are cleared on restart. MFA policy audit summaries are persisted with the existing PostgreSQL state when configured. The lab is intentionally separate from production user authentication.
+- Challenge secrets and challenge state are process-local and are cleared on restart. MFA policy audit summaries are persisted with the existing PostgreSQL state when configured and can be viewed in the dashboard using **View audit history**. The lab is intentionally separate from production user authentication.
 - Never log OTPs, seeds, recovery codes, or bearer tokens. Use phishing-resistant MFA for privileged accounts where possible.
 - A passing policy checklist is not proof of security. Validate controls in a controlled staging environment and record evidence.
 
