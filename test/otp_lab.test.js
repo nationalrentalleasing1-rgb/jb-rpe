@@ -1,0 +1,86 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createApp}=require('../server');
+async function fixture(t,opts={}) {
+  const app=createApp({apiToken:'otp-admin-test-token-0123456789abcdef',enrollmentToken:'enroll-test',...opts});
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>app.close(resolve)));
+  const base='http://127.0.0.1:'+app.address().port;
+  const call=async(route,token='otp-admin-test-token-0123456789abcdef',method='GET',data)=>{
+    const response=await fetch(base+route,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),'content-type':'application/json'},...(data!==undefined?{body:JSON.stringify(data)}:{})});
+    return {status:response.status,body:await response.json()};
+  };
+  return {app,base,call};
+}
+test('OTP lab requires admin authentication and creates only synthetic sessions',async t=>{
+  const {call}=await fixture(t);
+  assert.equal((await call('/api/otp-lab/sessions',null,'POST',{label:'owned-app-test'})).status,401);
+  const created=await call('/api/otp-lab/sessions',undefined,'POST',{label:'owned-app-test'});
+  assert.equal(created.status,201);
+  assert.equal(created.body.session.delivery,'simulated-local-gateway');
+  assert.equal(created.body.session.status,'pending');
+  assert.equal(Object.hasOwn(created.body.session,'code'),false);
+});
+test('synthetic message is encrypted at rest and reveal is explicit',async t=>{
+  let saved;
+  const store={save:async state=>{saved=JSON.parse(JSON.stringify(state))}};
+  const {call}=await fixture(t,{store});
+  const created=await call('/api/otp-lab/sessions',undefined,'POST',{label:'owned-app-inbox'});
+  const id=created.body.session.id;
+  assert.equal(saved.otpLab.sessions[0].code,undefined);
+  assert.equal(saved.otpLab.sessions[0].inboxEnvelope.algorithm,'aes-256-gcm');
+  assert.equal(JSON.stringify(saved.otpLab).includes('Verification code: '),false);
+  const inbox=await call('/api/otp-lab/sessions/'+id+'/inbox');
+  assert.equal(inbox.status,200);
+  assert.match(inbox.body.message,/JB RPE LAB TEST ONLY/);
+  assert.match(inbox.body.code,/^\d{6}$/);
+  assert.equal(inbox.body.mode,'synthetic-only');
+});
+test('OTP verification succeeds once and rejects replay',async t=>{
+  const {call}=await fixture(t);
+  const created=await call('/api/otp-lab/sessions',undefined,'POST',{label:'owned-app-replay'});
+  const id=created.body.session.id;
+  const inbox=await call('/api/otp-lab/sessions/'+id+'/inbox');
+  const verified=await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:inbox.body.code});
+  assert.equal(verified.status,200);
+  assert.equal(verified.body.verified,true);
+  const replay=await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:inbox.body.code});
+  assert.equal(replay.status,409);
+  assert.equal(replay.body.replayRejected,true);
+});
+test('OTP attempt limit locks the session',async t=>{
+  const {call}=await fixture(t);
+  const created=await call('/api/otp-lab/sessions',undefined,'POST',{label:'owned-app-bruteforce',maxAttempts:2});
+  const id=created.body.session.id;
+  assert.equal((await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:'000000'})).status,401);
+  const locked=await call('/api/otp-lab/sessions/'+id+'/verify',undefined,'POST',{code:'000000'});
+  assert.equal(locked.status,429);
+  assert.equal(locked.body.sessionStatus,'locked');
+});
+test('OTP lab validates TTL and applies a per-label session rate limit',async t=>{
+  const {call}=await fixture(t);
+  assert.equal((await call('/api/otp-lab/sessions',undefined,'POST',{label:'bad-ttl',ttlSeconds:5})).status,400);
+  for(let i=0;i<5;i++) assert.equal((await call('/api/otp-lab/sessions',undefined,'POST',{label:'same-lab-target'})).status,201);
+  const limited=await call('/api/otp-lab/sessions',undefined,'POST',{label:'same-lab-target'});
+  assert.equal(limited.status,400);
+  assert.match(limited.body.error,/rate limit/i);
+});
+test('OTP audit chain verifies and listing never returns code material',async t=>{
+  const {call}=await fixture(t);
+  await call('/api/otp-lab/sessions',undefined,'POST',{label:'audit-target'});
+  const list=await call('/api/otp-lab/sessions');
+  assert.equal(list.body.sessions.length,1);
+  assert.equal(JSON.stringify(list.body).includes('codeHash'),false);
+  assert.equal(JSON.stringify(list.body).includes('inboxEnvelope'),false);
+  const audit=await call('/api/otp-lab/audit/verify');
+  assert.equal(audit.body.valid,true);
+  assert.ok(audit.body.entriesChecked>=1);
+});
+test('Telegram webhook authenticates the configured operator and ignores other chats',async t=>{
+  const {base}=await fixture(t,{telegramWebhookSecret:'test-webhook-secret',telegramChatId:'12345'});
+  const missing=await fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:{chat:{id:12345},text:'/otp status'}})});
+  assert.equal(missing.status,401);
+  const other=await fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':'test-webhook-secret'},body:JSON.stringify({message:{chat:{id:999},text:'/otp status'}})});
+  assert.equal(other.status,200);
+  assert.equal((await other.json()).ignored,true);
+});
