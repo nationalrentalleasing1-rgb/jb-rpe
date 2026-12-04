@@ -1,14 +1,27 @@
 # JB RPE iOS companion
 
-Open `JBRPECompanion.xcodeproj` in Xcode (project file is not yet generated; create a SwiftUI iOS App target named JBRPECompanion and add the three Swift files in this directory), set bundle identifier, then build/sign on macOS.
+## Build
 
-Implemented source behavior:
+On macOS with Xcode installed:
+
+```sh
+brew install xcodegen
+cd mobile/ios
+xcodegen generate --spec project.yml
+open JBRPECompanion.xcodeproj
+```
+
+Select an iPhone/iPad simulator or a connected device and build. For a physical device, configure signing with your Apple developer account.
+
+## Implemented source behavior
+
 - HTTPS enrollment against the existing `POST /api/agents/enroll` endpoint.
 - Device credential stored in iOS Keychain.
 - User-triggered heartbeat against `POST /api/agents/heartbeat`.
 - Sends basic device/OS metadata only.
 
-Limitations:
-- This source has not been compiled or signed in this environment.
-- No background heartbeat, remote commands, SMS access, microphone, or camera capture is implemented.
-- iOS requires a macOS/Xcode build and installation to test on hardware.
+## Limitations
+
+- Source build is verified by the GitHub Actions iOS simulator workflow; physical-device installation/signing is not performed by this repository workflow.
+- No background heartbeat, remote command execution, SMS access, microphone, or camera capture is implemented.
+- iOS background execution is limited; launch the app to send a heartbeat.
