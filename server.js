@@ -1,5 +1,7 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const { analyzePrompt } = require('./rea-engine');
+const reaCatalog = JSON.parse(fs.readFileSync(path.join(__dirname,'rea-engine','resources.json'),'utf8'));
 const MAX_EVENTS=500,severities=new Set(['info','low','medium','high','critical']),types=new Set(['heartbeat','auth_failure','suspicious_login','malware_alert','policy_violation','system_health','test']);
 const clean=(v,n=120)=>String(v??'').split('').filter(ch=>{const c=ch.charCodeAt(0);return c>=32&&c!==127}).join('').slice(0,n);
 function equal(a,b){if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&crypto.timingSafeEqual(x,y)}
@@ -21,6 +23,8 @@ function createApp(opts={}) {
   if(req.method==='DELETE'&&u.pathname.startsWith('/api/agents/')){if(!adminOK(req))return send(res,401,{error:'Valid admin API token required'});const id=decodeURIComponent(u.pathname.slice('/api/agents/'.length));if(!agents.delete(id))return send(res,404,{error:'Device not found'});return send(res,200,{revoked:true,agentId:id})}
   if(req.method==='GET'&&u.pathname==='/api/events'){if(!adminOK(req))return send(res,401,{error:'Valid admin API token required'});return send(res,200,{events})}
   if(req.method==='POST'&&u.pathname==='/api/events'){const isAdmin=adminOK(req),a=isAdmin?null:agentOK(req);if(!isAdmin&&!a)return send(res,401,{error:'Valid API token required'});const b=await body(req),severity=clean(b.severity||'info',12).toLowerCase(),type=clean(b.type,40);if(!types.has(type))return send(res,400,{error:'Unsupported event type'});if(!severities.has(severity))return send(res,400,{error:'Unsupported severity'});const e={id:crypto.randomUUID(),timestamp:new Date().toISOString(),type,severity,source:a?a.name:clean(b.source||'unspecified',80),message:clean(b.message,500),metadata:b.metadata&&typeof b.metadata==='object'&&!Array.isArray(b.metadata)?b.metadata:{}};events.unshift(e);if(events.length>MAX_EVENTS)events.length=MAX_EVENTS;return send(res,201,{accepted:true,eventId:e.id})}
+  if(req.method==='GET'&&u.pathname==='/api/rea/catalog')return send(res,200,{...reaCatalog,activeLocalEngine:'rea-prompt-guard',cataloguedCount:reaCatalog.resources.length});
+  if(req.method==='POST'&&u.pathname==='/api/rea/guard'){if(!adminOK(req))return send(res,401,{error:'Valid admin API token required'});const b=await body(req);if(typeof b.text!=='string')return send(res,400,{error:'text must be a string'});try{return send(res,200,analyzePrompt(b.text))}catch(e){return send(res,400,{error:e.message})}}
   return send(res,404,{error:'Not found'});
  }catch(e){return send(res,400,{error:e.message||'Invalid request'})}});return server;
 }
