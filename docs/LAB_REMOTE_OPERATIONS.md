@@ -35,9 +35,9 @@ The device token is saved under the agent home directory with restrictive permis
 - `POST /api/agents/:id/jobs` — admin token; enqueue one allowlisted operation.
 - `GET /api/agents/jobs/next` — enrolled device token; fetch that device's next job.
 - `POST /api/agents/jobs/:jobId/result` — enrolled device token; submit a result belonging to that device.
-- `GET /api/jobs` — admin token; review queued and completed jobs.
+- `GET /api/jobs` — admin token; review queued, running, completed, and failed jobs.
 
-Jobs are scoped to the enrolled device ID. A device cannot fetch another device's job or submit its result. Results are limited to 8 KiB. Job state is currently in memory and is lost when the server restarts.
+Jobs are scoped to the enrolled device ID. A device cannot fetch another device's job or submit its result. Results are limited to 8 KiB. Endpoint results with `ok: false` are recorded as `failed` with a sanitized failure message; successful or legacy results are recorded as `completed`. With PostgreSQL configured, job state and results are persisted in the JSONB snapshot and restored at startup. Without a store (test/isolated mode), state is in memory and is lost on restart. A job interrupted while `running` is not automatically re-queued; operator review is required.
 
 ## Deliberate limits
 

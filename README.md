@@ -13,7 +13,7 @@ JB RPE is a portable, self-hostable control plane for devices you own or are exp
 
 - Separate admin and enrollment bearer tokens; unique per-device tokens are stored as hashes.
 - Heartbeats and device inventory.
-- Authenticated event ingestion, inventory, event history, revocation, and job queue.
+- Authenticated event ingestion, inventory, event history, revocation, and job queue with explicit completed/failed result states and PostgreSQL snapshot persistence.
 - Allowlisted diagnostics: hostname, system, disk, process, service, and agent-log summaries.
 - Scoped workspace listing/read/write/delete, with explicit approval for mutations.
 - Service start/stop/restart only for exact locally allowlisted service names and with explicit approval.
