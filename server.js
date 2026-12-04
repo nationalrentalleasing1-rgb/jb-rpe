@@ -46,7 +46,8 @@ function createApp(opts={}) {
     const records=vaultRecords.filter(r=>(!type||r.type===type)&&(!q||r.title.toLowerCase().includes(q)||r.tags.some(t=>t.toLowerCase().includes(q))));
     return send(res,200,{records:records.map(({envelope,...r})=>({...r,encrypted:true})),total:records.length});
    }
-   if(req.method==='GET'&&u.pathname==='/api/vault/audit/verify'){let expected=vaultAuditAnchorHash,valid=true;for(const entry of [...vaultAudit].reverse()){const {hash,...base}=entry;if(entry.previousHash!==expected){valid=false;break}const calculated=crypto.createHmac('sha256',vaultKey).update(entry.previousHash+JSON.stringify(base)).digest('hex');if(calculated!==hash){valid=false;break}expected=hash}return send(res,200,{valid,entriesChecked:vaultAudit.length,headHash:vaultAudit[0]?.hash||vaultAuditAnchorHash})}\n   if(req.method==='GET'&&u.pathname==='/api/vault/audit')return send(res,200,{entries:vaultAudit});
+   if(req.method==='GET'&&u.pathname==='/api/vault/audit/verify'){let expected=vaultAuditAnchorHash,valid=true;for(const entry of [...vaultAudit].reverse()){const {hash,...base}=entry;if(entry.previousHash!==expected){valid=false;break}const calculated=crypto.createHmac('sha256',vaultKey).update(entry.previousHash+JSON.stringify(base)).digest('hex');if(calculated!==hash){valid=false;break}expected=hash}return send(res,200,{valid,entriesChecked:vaultAudit.length,headHash:vaultAudit[0]?.hash||vaultAuditAnchorHash})}
+   if(req.method==='GET'&&u.pathname==='/api/vault/audit')return send(res,200,{entries:vaultAudit});
    const revealMatch=u.pathname.match(/^\/api\/vault\/records\/([a-f0-9-]+)$/);
    if(req.method==='GET'&&revealMatch){
     const record=vaultRecords.find(r=>r.id===revealMatch[1]);if(!record)return send(res,404,{error:'Vault record not found'});
