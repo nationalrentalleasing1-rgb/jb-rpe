@@ -18,7 +18,7 @@ JB RPE is a portable, self-hostable control plane for devices you own or are exp
 - Scoped workspace listing/read/write/delete, with explicit approval for mutations.
 - Service start/stop/restart only for exact locally allowlisted service names and with explicit approval.
 - PostgreSQL JSONB snapshot persistence.
-- CEO Vault: encrypted PostgreSQL-persisted lab records, separate vault bearer token, metadata-only search, explicit audited reveal, deletion, and keyed HMAC audit-chain verification. Also includes redacted local secret scanning, synthetic ATO risk simulation, authentication posture audit, and remote-access threat telemetry checks.
+- CEO Vault: encrypted PostgreSQL-persisted lab records, separate vault bearer token, metadata-only search, explicit audited reveal, deletion, ciphertext-only backup/restore, and keyed HMAC audit-chain verification. Also includes redacted local secret scanning, synthetic ATO risk simulation, authentication posture audit, and remote-access threat telemetry checks.
 
 ## Deploy on Render + Neon
 
