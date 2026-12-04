@@ -13,11 +13,12 @@ JB RPE is a portable, self-hostable control plane for devices you own or are exp
 
 - Separate admin and enrollment bearer tokens; unique per-device tokens are stored as hashes.
 - Heartbeats and device inventory.
-- Authenticated event ingestion, inventory, event history, revocation, and job queue with explicit completed/failed result states and PostgreSQL snapshot persistence.
+- Authenticated event ingestion, inventory, event history, revocation, and job queue with explicit completed/failed result states, bounded restart recovery for read-only jobs, and PostgreSQL snapshot persistence.
 - Allowlisted diagnostics: hostname, system, disk, process, service, and agent-log summaries.
 - Scoped workspace listing/read/write/delete, with explicit approval for mutations.
 - Service start/stop/restart only for exact locally allowlisted service names and with explicit approval.
 - PostgreSQL JSONB snapshot persistence.
+- Confirmed endpoint security-finding ingestion into the encrypted CEO Vault with evidence redaction and audit logging.
 - CEO Vault: encrypted PostgreSQL-persisted lab records, separate vault bearer token, metadata-only search, explicit audited reveal, deletion, ciphertext-only backup/restore, and keyed HMAC audit-chain verification. Also includes redacted local secret scanning, synthetic ATO risk simulation, authentication posture audit, and remote-access threat telemetry checks.
 
 ## Deploy on Render + Neon
@@ -69,6 +70,7 @@ The agent enrolls once, stores its device token under ~/.jb-rpe/agent.json, send
 - POST /api/agents/heartbeat — device token
 - GET /api/agents, DELETE /api/agents/:id — admin token
 - POST /api/agents/:id/jobs, GET /api/jobs — admin token
+- POST /api/agents/:id/findings — matching device token or admin token; requires configured vault
 - GET /api/agents/jobs/next, POST /api/agents/jobs/:jobId/result — device token
 - POST /api/events — admin or device token; GET /api/events — admin token
 

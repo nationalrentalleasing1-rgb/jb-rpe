@@ -37,7 +37,11 @@ The device token is saved under the agent home directory with restrictive permis
 - `POST /api/agents/jobs/:jobId/result` — enrolled device token; submit a result belonging to that device.
 - `GET /api/jobs` — admin token; review queued, running, completed, and failed jobs.
 
-Jobs are scoped to the enrolled device ID. A device cannot fetch another device's job or submit its result. Results are limited to 8 KiB. Endpoint results with `ok: false` are recorded as `failed` with a sanitized failure message; successful or legacy results are recorded as `completed`. With PostgreSQL configured, job state and results are persisted in the JSONB snapshot and restored at startup. Without a store (test/isolated mode), state is in memory and is lost on restart. A job interrupted while `running` is not automatically re-queued; operator review is required.
+Jobs are scoped to the enrolled device ID. A device cannot fetch another device's job or submit its result. Results are limited to 8 KiB. Endpoint results with `ok: false` are recorded as `failed` with a sanitized failure message; successful or legacy results are recorded as `completed`. With PostgreSQL configured, job state and results are persisted in the JSONB snapshot and restored at startup. Without a store (test/isolated mode), state is in memory and is lost on restart. On startup, interrupted read-only jobs are re-queued up to three attempts. Workspace writes/deletes and service actions are never automatically retried; interrupted operations are marked failed for operator review. Read-only retries can repeat a query after an ambiguous network failure, so use them only for diagnostics.
+
+## Finding ingestion
+
+An enrolled endpoint may submit a confirmed finding to `POST /api/agents/:id/findings` using its device token. Include title, severity, asset, description, remediation, verification (`status: confirmed`, method `manual_review`, `reproducible_check`, or `authorized_scanner`), and evidence. The server rejects unconfirmed or incomplete submissions, redacts common token/password patterns from evidence, encrypts the finding in the CEO Vault, and records a `finding_ingested` audit entry. Both `JB_RPE_VAULT_TOKEN` and `JB_RPE_VAULT_KEY` must be configured; ingestion fails closed otherwise. The endpoint validates the submitted confirmation and evidence fields; it does not independently reproduce the security test.
 
 ## Deliberate limits
 
