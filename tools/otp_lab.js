@@ -164,13 +164,15 @@ function createOtpLab(opts = {}) {
     } else if (parts[0] === '/otp' && parts[1] === 'status') {
       reply = 'OTP lab: synthetic-only; sessions=' + state.sessions.length + '; audit=' + verifyAudit().valid;
     }
+    let updateRecord = null;
     if (updateId !== null) {
-      state.telegramUpdates.unshift({ updateId, reply, replySent: false, createdAt: new Date().toISOString() });
+      updateRecord = { updateId, reply, replySent: false, createdAt: new Date().toISOString() };
+      state.telegramUpdates.unshift(updateRecord);
       if (state.telegramUpdates.length > 1000) state.telegramUpdates.length = 1000;
       await save();
     }
     const sent = await telegramReply(message.chat.id, reply);
-    if (updateId !== null) { state.telegramUpdates[0].replySent = sent; state.telegramUpdates[0].lastAttemptAt = new Date().toISOString(); await save(); }
+    if (updateRecord) { updateRecord.replySent = sent; updateRecord.lastAttemptAt = new Date().toISOString(); await save(); }
     send(res, sent ? 200 : 502, sent ? { ok: true, processed: true, replySent: true } : { error: 'Telegram reply failed; retry the webhook delivery' });
     return true;
   }
