@@ -10,7 +10,8 @@ function createOtpLab(opts = {}) {
   state.auditAnchor ||= '0'.repeat(64);
   state.rate ||= [];
   const adminToken = String(opts.adminToken || '');
-  const secret = crypto.createHash('sha256').update(adminToken + '|' + String(opts.vaultKey || '')).digest();
+  const vaultKey = String(opts.vaultKey || '');
+  const secret = crypto.createHash('sha256').update(vaultKey || 'JB_RPE_OTP_LAB_DISABLED').digest();
   const auditKey = secret;
   const maxSessions = 500;
   const clean = (v, n = 120) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
@@ -121,6 +122,7 @@ function createOtpLab(opts = {}) {
     } catch { /* Telegram notification failure is reported through the API's own status, not hidden as success. */ }
   }
   async function handleTelegram(req, res) {
+    if (!vaultKey) { send(res, 503, { error: 'OTP Lab unavailable: configure JB_RPE_VAULT_KEY' }); return true; }
     if (!opts.telegramWebhookSecret || !opts.telegramChatId || !equal(req.headers['x-telegram-bot-api-secret-token'], opts.telegramWebhookSecret)) {
       send(res, 401, { error: 'Telegram webhook authentication failed' }); return true;
     }
@@ -154,6 +156,7 @@ function createOtpLab(opts = {}) {
     const pathname = url.pathname;
     if (pathname === '/api/telegram/webhook' && req.method === 'POST') return handleTelegram(req, res);
     if (!pathname.startsWith('/api/otp-lab/')) return false;
+    if (!vaultKey) { send(res, 503, { error: 'OTP Lab unavailable: configure JB_RPE_VAULT_KEY so encrypted test messages remain decryptable across restarts' }); return true; }
     if (!authorized(req)) { send(res, 401, { error: 'Valid admin API token required' }); return true; }
     if (req.method === 'POST' && pathname === '/api/otp-lab/sessions') {
       const input = await readBody(req);
