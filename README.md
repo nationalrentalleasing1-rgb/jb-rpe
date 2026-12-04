@@ -74,7 +74,7 @@ The agent enrolls once, stores its device token under ~/.jb-rpe/agent.json, send
 - GET /api/agents/jobs/next, POST /api/agents/jobs/:jobId/result — device token
 - POST /api/events — admin or device token; GET /api/events — admin token
 
-See docs/LAB_REMOTE_OPERATIONS.md, docs/CEO_VAULT.md, docs/SECURE_VAULT_OPERATIONS.md, and docs/POSTGRESQL_STORAGE.md.
+See docs/LAB_REMOTE_OPERATIONS.md, docs/CEO_VAULT.md, docs/SECURE_VAULT_OPERATIONS.md, docs/POSTGRESQL_STORAGE.md, and docs/OWASP_ZAP_INTEGRATION.md for the authorized ZAP report submission workflow.
 
 ## Security boundaries
 
