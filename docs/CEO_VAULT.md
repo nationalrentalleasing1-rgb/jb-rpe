@@ -49,7 +49,7 @@ node tools/ceo_vault.js remote-threat-audit endpoint-events.json
 Recognized indicators include hidden process execution, unapproved persistence, unsigned remote tools, unexpected outbound connections, credential-store access, and disabled security controls. This is detection-only; no stealth, persistence installation, or remote command execution is included.
 
 ### 5. Encrypted evidence envelope
-The module exports `sealVault(data, key)` and `openVault(envelope, key)` for AES-256-GCM authenticated encryption. Supply a high-entropy key of at least 32 bytes from a secret manager or environment variable. Never commit keys or decrypted evidence. This is a library primitive, not an integrated persistent vault database.
+The module exports `sealVault(data, key)` and `openVault(envelope, key)` for AES-256-GCM authenticated encryption. Supply a high-entropy key of at least 32 bytes from a secret manager or environment variable. Never commit keys or decrypted evidence. The helper is now integrated with the PostgreSQL-backed Secure Vault API and CEO dashboard on the rea-secure-vault branch. See docs/SECURE_VAULT_OPERATIONS.md for deployment, access, recovery, and limitations.
 
 ## Tests
 

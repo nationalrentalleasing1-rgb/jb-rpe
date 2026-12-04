@@ -1,9 +1,9 @@
 name: JB RPE tests
 on:
   push:
-    branches: [main]
+    branches: [main, rea-ceo-vault, rea-secure-vault]
   pull_request:
-    branches: [main]
+    branches: [main, rea-secure-vault]
 jobs:
   test:
     runs-on: ubuntu-latest
