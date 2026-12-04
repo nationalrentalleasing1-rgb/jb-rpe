@@ -1,6 +1,6 @@
 # JB RPE Mobile Device Companions — Implementation Contract
 
-Status: architecture/specification only. This document does not claim that native mobile agents, microphone capture, phone-number verification, or remote handset control have been implemented.
+Status: Android enrollment companion and owner-approved SMS User Consent flow implemented; iOS enrollment companion source present. This document does not claim that microphone capture, phone-number verification, or remote handset control have been implemented.
 
 ## Objective
 
