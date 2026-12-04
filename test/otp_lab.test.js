@@ -98,7 +98,8 @@ test('expired OTP is rejected and marked expired',async t=>{
 });
 
 test('Telegram commands create and reveal only synthetic OTPs with update deduplication',async t=>{
-  const {app,base}=await fixture(t,{telegramBotToken:'fake-token',telegramWebhookSecret:'test-webhook-secret',telegramChatId:'12345'});
+  const labState={sessions:[],audit:[],auditAnchor:'0'.repeat(64),rate:[]};
+  const {base}=await fixture(t,{initialState:{otpLab:labState},telegramBotToken:'fake-token',telegramWebhookSecret:'test-webhook-secret',telegramChatId:'12345'});
   const originalFetch=global.fetch;
   const sent=[];
   global.fetch=async(url,options)=>{
@@ -112,12 +113,21 @@ test('Telegram commands create and reveal only synthetic OTPs with update dedupl
   const sendUpdate=async(update)=>fetch(base+'/api/telegram/webhook',{method:'POST',headers:{'content-type':'application/json','x-telegram-bot-api-secret-token':'test-webhook-secret'},body:JSON.stringify(update)});
   const created=await sendUpdate({update_id:100,message:{chat:{id:12345},text:'/otp new telegram-lab'}});
   assert.equal(created.status,200);
-  assert.equal(app._eventsCount>=0,true);
-  const sessions=app;
+  assert.equal(labState.sessions.length,1);
+  const sessionId=labState.sessions[0].id;
   const repeated=await sendUpdate({update_id:100,message:{chat:{id:12345},text:'/otp new telegram-lab'}});
   assert.equal(repeated.status,200);
   assert.equal((await repeated.json()).duplicate,true);
   assert.equal(sent.length,2);
+  assert.equal(labState.sessions.length,1);
+  const inboxResponse=await sendUpdate({update_id:101,message:{chat:{id:12345},text:'/otp inbox '+sessionId}});
+  assert.equal(inboxResponse.status,200);
+  const code=(sent[2].text.match(/code: (\\d{6})/)||[])[1];
+  assert.ok(code);
+  const verifyResponse=await sendUpdate({update_id:102,message:{chat:{id:12345},text:'/otp verify '+sessionId+' '+code}});
+  assert.equal(verifyResponse.status,200);
+  assert.match(sent[3].text,/verified/);
+  assert.equal(labState.sessions[0].status,'verified');
 });
 test('OTP lab fails closed without the vault encryption key',async t=>{
   const {call}=await fixture(t,{vaultKey:''});
