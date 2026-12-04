@@ -56,7 +56,7 @@ node agent/agent.js
 On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$env:JB_RPE_ENROLLMENT_TOKEN=...`. The agent enrolls once, stores its device token in `~/.jb-rpe/agent.json` with restrictive permissions where supported, and sends a heartbeat every 60 seconds. Run it visibly while testing. Stop with Ctrl+C. Revoke a device in the dashboard before deleting its local state.
 
 ## API
-- `GET /healthz`, `GET /api/status`
+- `GET /healthz` (checks PostgreSQL connectivity when configured), `GET /api/status`
 - `POST /api/agents/enroll` (enrollment token)
 - `POST /api/agents/heartbeat` (per-device token)
 - `GET /api/agents`, `DELETE /api/agents/:id` (admin token)
@@ -67,7 +67,7 @@ On Windows PowerShell, set the same variables with `$env:JB_RPE_URL=...` and `$e
 ## Security and limitations
 The agent reports inventory and health only. It does not accept remote shell commands, capture keystrokes, collect credentials, hide itself, or install covert persistence. Interactive remote desktop/terminal/file-management is delegated to visible, established tools such as RustDesk and MeshCentral.
 
-The PostgreSQL adapter persists enrolled-device and event state when `DATABASE_URL` is configured. Without it, local development uses in-memory storage. Render Free services can spin down after inactivity and do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
+The PostgreSQL adapter persists enrolled-device, event, and MFA policy-audit state when `DATABASE_URL` is configured. Database TLS certificate validation is enabled by default; `DATABASE_SSL=disable` is intended only for isolated local development. Without it, local development uses in-memory storage. Render Free services can spin down after inactivity and do not guarantee 24/7 availability. Use an always-on host and durable storage for production.
 
 ## Tests
 `npm test`
