@@ -3,10 +3,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createApp}=require('../server');
 
-async function fixture(t){
+async function fixture(t,initialState={}){
   let saved=null;
   const store={save:async state=>{saved=JSON.parse(JSON.stringify(state))}};
-  const app=createApp({apiToken:'admin-test',enrollmentToken:'enroll-test',vaultToken:'vault-test',vaultKey:'0123456789abcdef0123456789abcdef',store});
+  const app=createApp({apiToken:'admin-test',enrollmentToken:'enroll-test',vaultToken:'vault-test',vaultKey:'0123456789abcdef0123456789abcdef',store,initialState});
   await new Promise(r=>app.listen(0,'127.0.0.1',r));
   t.after(()=>new Promise(r=>app.close(r)));
   const base='http://127.0.0.1:'+app.address().port;
@@ -56,4 +56,22 @@ test('vault rejects unsupported record types and missing content',async t=>{
   const {call}=await fixture(t);
   assert.equal((await call('/api/vault/records','vault-test','POST',{type:'password-dump',title:'bad',content:'x'})).status,400);
   assert.equal((await call('/api/vault/records','vault-test','POST',{type:'finding',title:'missing body'})).status,400);
+});
+
+test('vault backup exports ciphertext and restores only into an empty vault after validation',async t=>{
+  const source=await fixture(t);
+  const marker='synthetic-lab-value-556677';
+  await source.call('/api/vault/records','vault-test','POST',{type:'credential',title:'Backup lab credential',content:{value:marker}});
+  const backup=await source.call('/api/vault/backup','vault-test');
+  assert.equal(backup.body.format,'jb-rpe-vault-backup');
+  assert.equal(JSON.stringify(backup.body).includes(marker),false);
+  assert.ok(backup.body.records[0].envelope);
+  const target=await fixture(t);
+  const restored=await target.call('/api/vault/restore','vault-test','POST',{...backup.body,confirmRestore:true});
+  assert.equal(restored.status,200);
+  const records=await target.call('/api/vault/records','vault-test');
+  assert.equal(records.body.total,1);
+  const revealed=await target.call('/api/vault/records/'+records.body.records[0].id,'vault-test');
+  assert.equal(revealed.body.content.value,marker);
+  assert.equal((await target.call('/api/vault/audit/verify','vault-test')).body.valid,true);
 });
