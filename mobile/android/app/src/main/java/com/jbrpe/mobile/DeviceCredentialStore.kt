@@ -32,7 +32,8 @@ class DeviceCredentialStore(context: Context) {
     }
 
     private fun get(name: String): String? = try {
-        val blob = Base64.decode(prefs.getString(name, null), Base64.NO_WRAP)
+        val encoded = prefs.getString(name, null) ?: return null
+        val blob = Base64.decode(encoded, Base64.NO_WRAP)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, blob.copyOfRange(0, 12)))
         String(cipher.doFinal(blob.copyOfRange(12, blob.size)), Charsets.UTF_8)
