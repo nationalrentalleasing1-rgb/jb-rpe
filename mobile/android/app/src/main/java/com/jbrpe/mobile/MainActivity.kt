@@ -254,9 +254,15 @@ class MainActivity : Activity() {
                     .put("uptimeSeconds", android.os.SystemClock.elapsedRealtime() / 1000)
                     .put("totalMemoryBytes", Runtime.getRuntime().maxMemory())
                     .put("freeMemoryBytes", Runtime.getRuntime().freeMemory())
-                    .put("permissions", permissionSnapshot())
-                    .put("otpConsentStatus", otpConsentStatus)
                 request(serverUrl, "/api/agents/heartbeat", "POST", token, JSONObject().put("agentId", id).put("metrics", metrics))
+                request(serverUrl, "/api/events", "POST", token, JSONObject()
+                    .put("type", "test")
+                    .put("severity", "info")
+                    .put("message", "Android companion permission and OTP-consent status updated")
+                    .put("metadata", JSONObject()
+                        .put("platform", "android")
+                        .put("permissions", permissionSnapshot())
+                        .put("otpConsentStatus", otpConsentStatus)))
                 runOnUiThread { show("Connected. Permission and OTP-consent status reported to JB RPE.") }
             } catch (e: Exception) { runOnUiThread { show("Heartbeat failed: ${e.message}") } }
         }
