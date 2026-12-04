@@ -9,7 +9,7 @@ Cross-platform defensive control-plane MVP for devices you own or are explicitly
 - Device heartbeat and basic inventory: hostname, OS, architecture, uptime, memory, load average.
 - Authenticated event ingestion, admin-only inventory/event reads, and device-token revocation.
 - Node.js 20+ endpoint agent for Windows, macOS, and Linux.
-- Four automated API tests.
+- Automated regression tests for enrollment, device lifecycle, events, REA prompt screening, audit endpoints, and persistence.
 
 ## REA defensive security audit tools
 
@@ -38,7 +38,7 @@ Set two different secrets in the hosting provider:
 
 Optional:
 - `PORT`: hosting platform port (default 3000).
-- `DATA_DIR`: reserved for a future persistent adapter; this release stores data in memory.
+- `DATABASE_URL`: PostgreSQL connection string. When configured, enrolled devices and events persist across restarts; without it, local development uses in-memory storage.
 
 Run locally:
 ```bash
