@@ -47,7 +47,7 @@ function createApp(opts={}) {
   if(req.method==='POST'&&u.pathname==='/api/rea/scope-check'){if(!adminOK(req))return send(res,adminLocked(req)?429:401,{error:adminLocked(req)?'Too many failed admin authentication attempts; retry in ten minutes':'Valid admin API token required'});const b=await body(req);if(typeof b.target!=='string'||!Array.isArray(b.allowedHosts))return send(res,400,{error:'target and allowedHosts are required'});try{return send(res,200,validateTargetScope(b.target,b.allowedHosts))}catch(e){return send(res,400,{error:e.message})}}
   if(req.method==='POST'&&u.pathname==='/api/ai/chat'){
    if(!adminOK(req))return send(res,adminLocked(req)?429:401,{error:adminLocked(req)?'Too many failed admin authentication attempts; retry in ten minutes':'Valid admin API token required'});
-   const apiKey=process.env.INFERX_API_KEY||'',base=(process.env.INFERX_BASE_URL||'https://model.inferx.net/endpoints/v1').replace(/\\/$/,'');
+   const apiKey=process.env.INFERX_API_KEY||'',base=(process.env.INFERX_BASE_URL||'https://model.inferx.net/endpoints/v1').replace(/\/+$/, '');
    const model=process.env.INFERX_MODEL||'Qwen3.8-27B-FP8';
    if(!apiKey)return send(res,503,{error:'AI provider is not configured. Set INFERX_API_KEY in the hosting provider secret store.'});
    const b=await body(req);
