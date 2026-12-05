@@ -79,28 +79,28 @@ Set `DATABASE_URL` to a PostgreSQL connection string (Neon pooled URL is suitabl
 The existing Neon `jb_rpe_state` row is reused, preserving the current `agents`, `events`, and `jobs` JSON fields.
 
 
-## JB RPE AI chat (Qwen3.8-27B-FP8)
+## JB RPE AI chat (openai/gpt-oss-120b)
 
-The dashboard includes an authenticated AI chat panel. Requests are sent to the server-side `POST /api/ai/chat` route; the provider key is never sent to the browser. The route requires the existing administrator bearer token and uses the OpenAI-compatible InferX API.
+The dashboard includes an authenticated AI chat panel. Requests are sent to the server-side `POST /api/ai/chat` route; the provider key is never sent to the browser. The route requires the existing administrator bearer token and uses the OpenAI-compatible Groq API.
 
 Configure these variables in the hosting provider's secret/environment settings:
 
-- `INFERX_API_KEY`: required provider API key (never commit it).
-- `INFERX_BASE_URL`: optional; defaults to `https://model.inferx.net/endpoints/v1`.
-- `INFERX_MODEL`: optional; defaults to `Qwen3.8-27B-FP8`.
+- `GROQ_API_KEY`: required provider API key (never commit it).
+- `GROQ_BASE_URL`: optional; defaults to `https://api.groq.com/openai/v1`.
+- `GROQ_MODEL`: optional; defaults to `openai/gpt-oss-120b`.
 
 The default model is hosted remotely; it is not downloaded to GitHub, the iPhone, or the Windows PC. The browser is only a client, so both devices can use the same deployment.
 
-**Free-tier note:** InferX advertises a free account with access to selected free models, but the published Qwen3.8-27B endpoint is shown with token-based pricing, not as a guaranteed free model. Do not assume Qwen3.8 requests are free. Confirm the current model price and account limits in the InferX console before sending requests. If a strictly free model is required, set `INFERX_MODEL` to a model explicitly marked free in the provider catalog; this changes the model from Qwen3.8-27B.
+**Free-tier note:** Groq advertises a free account with access to selected free models, but the published Qwen3.8-27B endpoint is shown with token-based pricing, not as a guaranteed free model. Do not assume Qwen3.8 requests are free. Confirm the current model price and account limits in the Groq console before sending requests. If a strictly free model is required, set `GROQ_MODEL` to a model explicitly marked free in the provider catalog; this changes the model from Qwen3.8-27B.
 
 The AI chat stores its current conversation in the browser page only; it is not persisted in the database. Provider credentials and admin tokens must be configured as server-side secrets. Use HTTPS and retain administrator authentication.
 
 ### Provider setup
 
-1. Create/sign in to an InferX account and open the Qwen3.8-27B-FP8 endpoint.
+1. Create/sign in to an Groq account and open the openai/gpt-oss-120b endpoint.
 2. Copy the API key and the endpoint's exact API base URL from its Client Setup panel.
-3. Add the key as `INFERX_API_KEY` in the hosting provider's secret settings. Set `INFERX_BASE_URL` only if the console gives a different base URL.
-4. Keep `INFERX_MODEL=Qwen3.8-27B-FP8` for the selected model.
+3. Add the key as `GROQ_API_KEY` in the hosting provider's secret settings. Set `GROQ_BASE_URL` only if the console gives a different base URL.
+4. Keep `GROQ_MODEL=openai/gpt-oss-120b` for the selected model.
 5. Deploy the updated GitHub branch after review and test the dashboard's AI chat.
 
 The API proxy limits each request body through the existing JSON body parser, restricts conversation size, applies a 90-second upstream timeout, and returns provider errors without exposing the provider response body or secret.
