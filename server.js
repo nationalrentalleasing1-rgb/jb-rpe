@@ -47,9 +47,9 @@ function createApp(opts={}) {
   if(req.method==='POST'&&u.pathname==='/api/rea/scope-check'){if(!adminOK(req))return send(res,adminLocked(req)?429:401,{error:adminLocked(req)?'Too many failed admin authentication attempts; retry in ten minutes':'Valid admin API token required'});const b=await body(req);if(typeof b.target!=='string'||!Array.isArray(b.allowedHosts))return send(res,400,{error:'target and allowedHosts are required'});try{return send(res,200,validateTargetScope(b.target,b.allowedHosts))}catch(e){return send(res,400,{error:e.message})}}
   if(req.method==='POST'&&u.pathname==='/api/ai/chat'){
    if(!adminOK(req))return send(res,adminLocked(req)?429:401,{error:adminLocked(req)?'Too many failed admin authentication attempts; retry in ten minutes':'Valid admin API token required'});
-   const apiKey=process.env.INFERX_API_KEY||'',base=(process.env.INFERX_BASE_URL||'https://model.inferx.net/endpoints/v1').replace(/\/+$/, '');
-   const model=process.env.INFERX_MODEL||'Qwen3.8-27B-FP8';
-   if(!apiKey)return send(res,503,{error:'AI provider is not configured. Set INFERX_API_KEY in the hosting provider secret store.'});
+   const apiKey=process.env.GROQ_API_KEY||'',base=(process.env.GROQ_BASE_URL||'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+   const model=process.env.GROQ_MODEL||'openai/gpt-oss-120b';
+   if(!apiKey)return send(res,503,{error:'AI provider is not configured. Set GROQ_API_KEY in the hosting provider secret store.'});
    const b=await body(req);
    if(!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>20)return send(res,400,{error:'messages must be an array containing 1 to 20 entries'});
    const messages=b.messages.map(m=>({role:['system','user','assistant'].includes(m?.role)?m.role:'user',content:clean(m?.content,12000)}));
@@ -58,7 +58,7 @@ function createApp(opts={}) {
    try{
     const upstream=await fetch(base+'/chat/completions',{method:'POST',headers:{authorization:'Bearer '+apiKey,'content-type':'application/json'},body:JSON.stringify({model,messages,temperature:0.6,max_tokens:2048,stream:false}),signal:controller.signal});
     const data=await upstream.json().catch(()=>({}));
-    if(!upstream.ok){console.error('InferX request failed:',upstream.status);return send(res,502,{error:'AI provider request failed ('+upstream.status+'). Check provider access, model availability, and billing limits.'});}
+    if(!upstream.ok){console.error('Groq request failed:',upstream.status);return send(res,502,{error:'AI provider request failed ('+upstream.status+'). Check provider access, model availability, and billing limits.'});}
     const content=data?.choices?.[0]?.message?.content;
     if(typeof content!=='string')return send(res,502,{error:'AI provider returned an unexpected response'});
     return send(res,200,{model,content,usage:data.usage||null});
