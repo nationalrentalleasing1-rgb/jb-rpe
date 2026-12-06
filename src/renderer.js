@@ -58,7 +58,7 @@ $('choose').addEventListener('click', async () => {
     const info = await jb.inspect(selectedFirmware);
     $('filename').textContent = info.file + ' · ' + info.size + ' bytes';
     $('hash').textContent = 'Computed SHA-256: ' + info.sha256;
-    $('expectedSha').value = info.sha256;
+    $('expectedSha').value = '';
     log('Firmware selected and hashed. Verify this hash independently against the official source before flashing.');
   } catch (error) { log(error.message); }
 });
