@@ -1,0 +1,18 @@
+name: JB Universal Flash CI
+on:
+  push:
+    branches: [jb-universal-flash]
+  pull_request:
+    branches: [jb-universal-flash]
+jobs:
+  test-and-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm test
+      - run: npm run dist
