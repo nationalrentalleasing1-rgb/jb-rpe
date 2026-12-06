@@ -1,7 +1,8 @@
 'use strict';
 
 const test = require('node:test');
-const assert = require('node:assert/strict');\nconst path = require('node:path');
+const assert = require('node:assert/strict');
+const path = require('node:path');
 const { FlashEngine, partitions } = require('../src/flash-engine');
 
 test('partition allowlist excludes arbitrary and user-data partitions', () => {
