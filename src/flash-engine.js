@@ -14,20 +14,27 @@ const logDir = path.join(root, 'logs');
 const tool = name => path.join(toolsDir, name + (process.platform === 'win32' ? '.exe' : ''));
 const partitions = new Set([
   'boot', 'vendor_boot', 'init_boot', 'recovery', 'dtbo', 'vbmeta',
-  'vbmeta_system', 'super', 'system', 'vendor', 'product', 'odm', 'userdata'
+  'vbmeta_system', 'super', 'system', 'vendor', 'product', 'odm'
 ]);
 
 class FlashEngine {
   constructor() { fs.mkdirSync(logDir, { recursive: true }); }
 
   async run(bin, args, timeout = 30000) {
-    const result = await exec(bin, args, { timeout, maxBuffer: 8 * 1024 * 1024, windowsHide: true });
+    const result = await exec(bin, args, {
+      timeout, maxBuffer: 8 * 1024 * 1024, windowsHide: true
+    });
     return (result.stdout + '\n' + result.stderr).trim();
   }
 
   async probe(bin, args) {
     try { return { ok: true, text: await this.run(bin, args) }; }
-    catch (error) { return { ok: false, text: error.message }; }
+    catch (error) {
+      return {
+        ok: false,
+        text: String(error.stderr || error.stdout || error.message).trim()
+      };
+    }
   }
 
   async tools() {
@@ -36,7 +43,9 @@ class FlashEngine {
       this.probe(tool('fastboot'), ['--version'])
     ]);
     let driverCheck = { ok: false, text: 'Windows driver check is available on Windows only.' };
-    if (process.platform === 'win32') driverCheck = await this.probe('pnputil.exe', ['/enum-devices', '/connected']);
+    if (process.platform === 'win32') {
+      driverCheck = await this.probe('pnputil.exe', ['/enum-devices', '/connected']);
+    }
     return { adb, fastboot, driverCheck, platformToolsFolder: toolsDir };
   }
 
@@ -46,22 +55,40 @@ class FlashEngine {
       this.probe(tool('fastboot'), ['devices'])
     ]);
     const adbRows = (adb.text || '').split(/\r?\n/).slice(1)
-      .filter(line => line.trim() && !line.includes('daemon'))
-      .map(line => ({ id: line.trim().split(/\s+/)[0], mode: 'adb', details: line.trim() }));
+      .map(line => line.trim())
+      .filter(line => line && !/^\* daemon/i.test(line))
+      .map(line => {
+        const match = line.match(/^(\S+)\s+(device|unauthorized|offline|no permissions)(?:\s|$)/i);
+        if (!match) return null;
+        const state = match[2].toLowerCase();
+        return {
+          id: match[1], mode: 'adb', state,
+          actionable: state === 'device', details: line
+        };
+      }).filter(Boolean);
     const fastbootRows = (fastboot.text || '').split(/\r?\n/)
-      .filter(line => line.trim())
-      .map(line => ({ id: line.trim().split(/\s+/)[0], mode: 'fastboot', details: line.trim() }));
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => {
+        const match = line.match(/^(\S+)\s+fastboot(?:\s|$)/i);
+        return match ? {
+          id: match[1], mode: 'fastboot', state: 'fastboot',
+          actionable: true, details: line
+        } : null;
+      }).filter(Boolean);
     return [...adbRows, ...fastbootRows];
   }
 
   validId(id) {
-    if (typeof id !== 'string' || !/^[\w.:-]{1,100}$/.test(id)) throw new Error('Invalid device ID.');
+    if (typeof id !== 'string' || !/^[\w.:-]{1,100}$/.test(id)) {
+      throw new Error('Invalid device ID.');
+    }
   }
 
   async info(id) {
     this.validId(id);
-    const device = (await this.devices()).find(item => item.id === id);
-    if (!device) throw new Error('Device not found. Refresh the device list.');
+    const device = (await this.devices()).find(item => item.id === id && item.actionable);
+    if (!device) throw new Error('Device is unavailable or unauthorized. Re-authorize USB debugging or check the connection.');
     const info = { id, mode: device.mode, transport: device.details };
     if (device.mode === 'fastboot') {
       for (const key of ['product', 'unlocked', 'current-slot', 'is-userspace']) {
@@ -84,14 +111,15 @@ class FlashEngine {
   async reboot(id, mode) {
     this.validId(id);
     if (!['bootloader', 'recovery'].includes(mode)) throw new Error('Unsupported reboot target.');
-    if (!(await this.devices()).some(item => item.id === id && item.mode === 'adb')) {
-      throw new Error('Device must be detected in ADB mode and have USB debugging authorized.');
-    }
+    const device = (await this.devices()).find(item => item.id === id && item.mode === 'adb' && item.actionable);
+    if (!device) throw new Error('Device must be authorized and detected in ADB mode.');
     return this.run(tool('adb'), ['-s', id, 'reboot', mode]);
   }
 
   async hashFile(file) {
-    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error('Firmware file not found.');
+    if (typeof file !== 'string' || !file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      throw new Error('Firmware file not found.');
+    }
     const hash = crypto.createHash('sha256');
     await new Promise((resolve, reject) => {
       const stream = fs.createReadStream(file);
@@ -99,35 +127,47 @@ class FlashEngine {
       stream.on('error', reject);
       stream.on('end', resolve);
     });
-    return { file: path.basename(file), size: fs.statSync(file).size, sha256: hash.digest('hex'), format: path.extname(file).toLowerCase() };
+    const stat = fs.statSync(file);
+    return {
+      file: path.basename(file), size: stat.size,
+      sha256: hash.digest('hex'), format: path.extname(file).toLowerCase()
+    };
   }
 
   async inspect(file) { return this.hashFile(file); }
 
   extractFastbootValue(output, key) {
-    const expression = new RegExp('(?:^|\\n)\\s*(?:\\(bootloader\\)\\s*)?' + key + ':\\s*([^\\s]+)', 'i');
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const expression = new RegExp('(?:^|\\n)\\s*(?:\\(bootloader\\)\\s*)?' + escaped + ':\\s*([^\\s]+)', 'i');
     return String(output || '').match(expression)?.[1] || null;
   }
 
   async flash(request, emit = () => {}) {
+    if (!request || typeof request !== 'object') throw new Error('Invalid flash request.');
     this.validId(request.id);
     if (!request.confirmed) throw new Error('Explicit confirmation is required.');
-    if (!request.expectedProduct || !/^[a-zA-Z0-9._-]{1,80}$/.test(request.expectedProduct)) {
-      throw new Error('Enter the exact product/codename from the official firmware documentation.');
+    if (typeof request.expectedProduct !== 'string' ||
+        !/^[a-zA-Z0-9._-]{1,80}$/.test(request.expectedProduct)) {
+      throw new Error('Enter the exact product/codename from official firmware documentation.');
     }
     if (!/^[a-f0-9]{64}$/i.test(request.expectedSha256 || '')) {
       throw new Error('Enter the expected 64-character SHA-256 from a trusted firmware source.');
     }
     const fileInfo = await this.hashFile(request.file);
+    if (fileInfo.size === 0) throw new Error('Firmware file is empty.');
     if (fileInfo.sha256.toLowerCase() !== request.expectedSha256.toLowerCase()) {
-      throw new Error('Firmware SHA-256 does not match the trusted expected hash. Flash aborted.');
+      throw new Error('Firmware SHA-256 does not match the expected hash. Flash aborted.');
     }
     const extension = fileInfo.format;
-    if (extension === '.img' && !partitions.has(request.partition)) throw new Error('Partition is not allowlisted.');
-    if (!['.img', '.zip'].includes(extension)) throw new Error('Only a single .img or compatible fastboot factory .zip is accepted.');
-    if (!(await this.devices()).some(item => item.id === request.id && item.mode === 'fastboot')) {
-      throw new Error('Device must be detected in Fastboot mode.');
+    if (extension === '.img' && !partitions.has(request.partition)) {
+      throw new Error('Partition is not allowlisted.');
     }
+    if (!['.img', '.zip'].includes(extension)) {
+      throw new Error('Only a single .img or compatible fastboot factory .zip is accepted.');
+    }
+    const device = (await this.devices()).find(item =>
+      item.id === request.id && item.mode === 'fastboot' && item.actionable);
+    if (!device) throw new Error('Device must be detected in Fastboot mode.');
     const identity = await this.info(request.id);
     const reportedProduct = this.extractFastbootValue(identity.product, 'product');
     const unlocked = this.extractFastbootValue(identity.unlocked, 'unlocked');
@@ -142,11 +182,15 @@ class FlashEngine {
       ? ['-s', request.id, 'update', request.file]
       : ['-s', request.id, 'flash', request.partition, request.file];
     emit('Preflight passed: product, bootloader state and SHA-256 verified.');
-    emit(extension === '.zip' ? 'Starting compatible fastboot factory ZIP update.' : 'Writing partition ' + request.partition + '.');
+    emit(extension === '.zip'
+      ? 'Starting compatible fastboot factory ZIP update.'
+      : 'Writing partition ' + request.partition + '.');
     const output = await this.run(tool('fastboot'), args, 900000);
-    fs.appendFileSync(path.join(logDir, 'flash.log'),
-      JSON.stringify({ time: new Date().toISOString(), device: request.id, product: reportedProduct,
-        file: fileInfo.file, sha256: fileInfo.sha256, partition: extension === '.img' ? request.partition : 'factory-zip' }) + '\n');
+    fs.appendFileSync(path.join(logDir, 'flash.log'), JSON.stringify({
+      time: new Date().toISOString(), device: request.id, product: reportedProduct,
+      file: fileInfo.file, sha256: fileInfo.sha256,
+      partition: extension === '.img' ? request.partition : 'factory-zip'
+    }) + '\n');
     emit(output || 'Fastboot command returned successfully.');
     return { ok: true, product: reportedProduct, sha256: fileInfo.sha256, output };
   }
