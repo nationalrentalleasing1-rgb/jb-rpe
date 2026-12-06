@@ -35,6 +35,16 @@ Optional Telegram settings: JB_RPE_TELEGRAM_BOT_TOKEN, JB_RPE_TELEGRAM_CHAT_ID, 
 
 The server creates public.jb_rpe_state if it does not exist. The application role needs USAGE on schema public and SELECT/INSERT/UPDATE/DELETE on that table.
 
+## BIG PICKLE AI command centre
+
+The mobile dashboard includes authenticated AI chat at `POST /api/ai/chat`. In Render, add these server-side environment variables:
+
+- `GROQ_API_KEY` — required Groq API key; never put it in browser code or commit it.
+- `GROQ_MODEL` — optional model override; default `openai/gpt-oss-120b`.
+- `GROQ_BASE_URL` — optional OpenAI-compatible API base; default `https://api.groq.com/openai/v1`.
+
+The browser sends chat requests using the admin bearer token. The provider key remains on the server. Chat history is held in the current browser tab only; it is not written to the CEO Vault. The service returns HTTP 503 until `GROQ_API_KEY` is configured.
+
 ## Run a PC endpoint
 
 Install Node.js 20+ and clone this repository. In a terminal:
