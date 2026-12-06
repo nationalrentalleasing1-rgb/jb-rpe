@@ -1,17 +1,42 @@
 {
-  "name": "jb-rpe",
-  "version": "1.1.0",
+  "name": "jb-universal-flash",
+  "version": "1.0.0",
   "private": true,
   "description": "JB RPE authorized endpoint operations and defensive security platform",
-  "main": "server.js",
+  "main": "src/main.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test"
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.jbrpe.universalflash",
+    "productName": "JB Universal Flash",
+    "files": [
+      "src/**/*",
+      "package.json",
+      "README.md"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "JB-Universal-Flash-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

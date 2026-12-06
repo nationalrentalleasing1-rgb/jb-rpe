@@ -104,3 +104,10 @@ The AI chat stores its current conversation in the browser page only; it is not 
 5. Deploy the updated GitHub branch after review and test the dashboard's AI chat.
 
 The API proxy limits each request body through the existing JSON body parser, restricts conversation size, applies a 90-second upstream timeout, and returns provider errors without exposing the provider response body or secret.
+
+
+## JB Universal Flash desktop app
+
+The `jb-universal-flash` branch contains a Windows-first Electron desktop utility in `src/`. It detects ADB/Fastboot devices, reads model/build identity, inspects firmware SHA-256, reboots to recovery/bootloader, and supports explicit partition-image flashing or compatible fastboot factory ZIP updates. It requires a verified product/codename and an unlocked bootloader. It does not unlock bootloaders, erase FRP, or bypass Google ownership verification. Samsung Odin/Download Mode, MediaTek Download Agent, Qualcomm EDL, and vendor service modes require separate model-specific adapters and are not falsely represented as universal fastboot operations.
+
+Build on Windows 10/11 with Node.js 20+: `npm install`, place official Android SDK Platform-Tools in `%USERPROFILE%\\JB-Universal-Flash\\platform-tools`, then `npm start`. Run `npm test`; create installer and portable builds with `npm run dist`.
