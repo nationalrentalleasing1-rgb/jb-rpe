@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 let selectedDevice = null;
+let selectedMode = null;
 let selectedFirmware = null;
 
 function log(message) {
@@ -21,11 +22,15 @@ async function refresh() {
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'device';
-      item.textContent = device.id + ' · ' + device.mode;
+      item.disabled = !device.actionable;
+      item.textContent = device.id + ' · ' + device.mode + ' · ' + device.state;
       item.addEventListener('click', () => {
         selectedDevice = device.id;
+        selectedMode = device.mode;
         $('selected').textContent = 'Selected: ' + device.id + ' (' + device.mode + ')';
-        for (const button of host.querySelectorAll('.device')) button.dataset.active = String(button === item);
+        for (const button of host.querySelectorAll('.device')) {
+          button.dataset.active = String(button === item);
+        }
       });
       host.append(item);
     }
@@ -40,13 +45,13 @@ $('info').addEventListener('click', async () => {
 });
 
 $('rebootBootloader').addEventListener('click', async () => {
-  if (!selectedDevice) return log('Select an ADB device first.');
+  if (!selectedDevice || selectedMode !== 'adb') return log('Select an authorized ADB device first.');
   try { await jb.reboot(selectedDevice, 'bootloader'); log('Reboot-to-bootloader request sent.'); }
   catch (error) { log(error.message); }
 });
 
 $('rebootRecovery').addEventListener('click', async () => {
-  if (!selectedDevice) return log('Select an ADB device first.');
+  if (!selectedDevice || selectedMode !== 'adb') return log('Select an authorized ADB device first.');
   try { await jb.reboot(selectedDevice, 'recovery'); log('Reboot-to-recovery request sent.'); }
   catch (error) { log(error.message); }
 });
@@ -59,23 +64,23 @@ $('choose').addEventListener('click', async () => {
     $('filename').textContent = info.file + ' · ' + info.size + ' bytes';
     $('hash').textContent = 'Computed SHA-256: ' + info.sha256;
     $('expectedSha').value = '';
-    log('Firmware selected and hashed. Verify this hash independently against the official source before flashing.');
+    log('Firmware selected and hashed. Independently verify this hash against the official source.');
   } catch (error) { log(error.message); }
 });
 
 $('flash').addEventListener('click', async () => {
-  if (!selectedDevice || !selectedFirmware) return log('Select a device and firmware first.');
-  if (!$('confirm').checked) return log('Tick the confirmation box after checking model, region and source.');
-  if (!window.confirm('This writes firmware and may erase data or make the phone unbootable. Continue only if the exact model and firmware are verified.')) return;
+  if (!selectedDevice || selectedMode !== 'fastboot' || !selectedFirmware) {
+    return log('Select a Fastboot device and firmware first.');
+  }
+  if (!$('confirm').checked) return log('Confirm the exact model, region, source and hash first.');
+  if (!window.confirm('This writes firmware and may erase data or make the phone unbootable. Continue only with verified compatible firmware.')) return;
   $('flash').disabled = true;
   try {
     const result = await jb.flash({
-      id: selectedDevice,
-      file: selectedFirmware,
+      id: selectedDevice, file: selectedFirmware,
       partition: $('partition').value,
       expectedProduct: $('product').value.trim(),
-      expectedSha256: $('expectedSha').value.trim(),
-      confirmed: true
+      expectedSha256: $('expectedSha').value.trim(), confirmed: true
     });
     log('FLASH RESULT: ' + JSON.stringify(result));
   } catch (error) { log('ABORTED: ' + error.message); }
